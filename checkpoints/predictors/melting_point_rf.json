@@ -1,0 +1,49 @@
+{
+  "property_name": "melting_point",
+  "units": "\u00b0C",
+  "conditions": "Ambient pressure",
+  "model_name": "RandomForestRegressor (n=120)",
+  "dataset_source": "OPERA MP_QR (PHYSPROP curated)",
+  "features": {
+    "fp_type": "Morgan",
+    "radius": 2,
+    "bits": 2048,
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "NumHBD",
+      "NumHBA",
+      "TPSA",
+      "NumRotatableBonds",
+      "RingCount",
+      "NumAromaticRings",
+      "FractionCSP3",
+      "HeavyAtomCount",
+      "MolMR",
+      "BertzCT"
+    ]
+  },
+  "preprocessing": {
+    "raw_count": 8697,
+    "invalid_or_missing": 0,
+    "salts_or_mixtures_dropped": 0,
+    "duplicates_merged": 55,
+    "clean_unique_count": 8642
+  },
+  "metrics": {
+    "train_count": 6913,
+    "val_count": 864,
+    "test_count": 865,
+    "val": {
+      "mae": 41.6913,
+      "rmse": 56.4271,
+      "r2": 0.7445
+    },
+    "test": {
+      "mae": 40.8706,
+      "rmse": 56.4623,
+      "r2": 0.7316
+    }
+  },
+  "seed": 42
+}

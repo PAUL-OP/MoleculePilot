@@ -1,0 +1,49 @@
+{
+  "property_name": "boiling_point",
+  "units": "\u00b0C",
+  "conditions": "760 mmHg (1 atm)",
+  "model_name": "RandomForestRegressor (n=120)",
+  "dataset_source": "OPERA BP_QR (PHYSPROP curated)",
+  "features": {
+    "fp_type": "Morgan",
+    "radius": 2,
+    "bits": 2048,
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "NumHBD",
+      "NumHBA",
+      "TPSA",
+      "NumRotatableBonds",
+      "RingCount",
+      "NumAromaticRings",
+      "FractionCSP3",
+      "HeavyAtomCount",
+      "MolMR",
+      "BertzCT"
+    ]
+  },
+  "preprocessing": {
+    "raw_count": 5434,
+    "invalid_or_missing": 0,
+    "salts_or_mixtures_dropped": 0,
+    "duplicates_merged": 1,
+    "clean_unique_count": 5433
+  },
+  "metrics": {
+    "train_count": 4346,
+    "val_count": 543,
+    "test_count": 544,
+    "val": {
+      "mae": 25.4467,
+      "rmse": 36.1144,
+      "r2": 0.8443
+    },
+    "test": {
+      "mae": 26.4183,
+      "rmse": 38.5865,
+      "r2": 0.8107
+    }
+  },
+  "seed": 42
+}

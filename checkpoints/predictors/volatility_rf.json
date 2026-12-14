@@ -1,0 +1,116 @@
+{
+  "property_name": "volatility_vapour_pressure",
+  "units": "log10(mmHg)",
+  "conditions": "Temperature-conditioned (\u00b0C)",
+  "model_name": "RandomForestRegressor (n=120)",
+  "dataset_source": "OPERA VP_QR (PHYSPROP curated)",
+  "features": {
+    "fp_type": "Morgan",
+    "radius": 2,
+    "bits": 2048,
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "NumHBD",
+      "NumHBA",
+      "TPSA",
+      "NumRotatableBonds",
+      "RingCount",
+      "NumAromaticRings",
+      "FractionCSP3",
+      "HeavyAtomCount",
+      "MolMR",
+      "BertzCT",
+      "temperature_c"
+    ]
+  },
+  "class_thresholds_log10_mmHg": {
+    "low_lt": -4.2039,
+    "high_ge": -0.1226,
+    "labels": [
+      "Low",
+      "Medium",
+      "High"
+    ]
+  },
+  "preprocessing": {
+    "raw_count": 2819,
+    "invalid_or_missing": 0,
+    "salts_or_mixtures_dropped": 0,
+    "duplicates_merged": 2,
+    "clean_unique_count": 2817
+  },
+  "metrics": {
+    "train_count": 2253,
+    "val_count": 281,
+    "test_count": 283,
+    "val": {
+      "mae": 0.8003,
+      "rmse": 1.2106,
+      "r2": 0.8557
+    },
+    "test": {
+      "mae": 0.9756,
+      "rmse": 1.5245,
+      "r2": 0.8281
+    },
+    "test_classification_report": {
+      "Low": {
+        "precision": 0.9772727272727273,
+        "recall": 0.7543859649122807,
+        "f1-score": 0.8514851485148515,
+        "support": 57.0
+      },
+      "Medium": {
+        "precision": 0.75,
+        "recall": 0.896551724137931,
+        "f1-score": 0.8167539267015707,
+        "support": 87.0
+      },
+      "High": {
+        "precision": 0.9333333333333333,
+        "recall": 0.9064748201438849,
+        "f1-score": 0.9197080291970803,
+        "support": 139.0
+      },
+      "accuracy": 0.872791519434629,
+      "macro avg": {
+        "precision": 0.8868686868686869,
+        "recall": 0.8524708363980323,
+        "f1-score": 0.8626490348045008,
+        "support": 283.0
+      },
+      "weighted avg": {
+        "precision": 0.8858228932433879,
+        "recall": 0.872791519434629,
+        "f1-score": 0.8743168238402026,
+        "support": 283.0
+      }
+    },
+    "test_confusion_matrix": {
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "matrix": [
+        [
+          43,
+          13,
+          1
+        ],
+        [
+          1,
+          78,
+          8
+        ],
+        [
+          0,
+          13,
+          126
+        ]
+      ]
+    }
+  },
+  "seed": 42
+}

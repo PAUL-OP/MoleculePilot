@@ -1,0 +1,20 @@
+# Python / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Large raw datasets (re-downloadable via src/data/preprocess.py & OPERA/ESOL scripts)
+data/raw/
+
+# Local backup checkpoints
+checkpoints_13k_backup/
+checkpoints_phase8_backup/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

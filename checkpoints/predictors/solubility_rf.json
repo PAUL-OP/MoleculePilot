@@ -1,0 +1,49 @@
+{
+  "property_name": "aqueous_solubility",
+  "units": "logS (log10 mol/L)",
+  "conditions": "25 \u00b0C, aqueous",
+  "model_name": "RandomForestRegressor (n=120)",
+  "dataset_source": "ESOL (Delaney, 2004; delaney-processed.csv)",
+  "features": {
+    "fp_type": "Morgan",
+    "radius": 2,
+    "bits": 2048,
+    "descriptors": [
+      "MolWt",
+      "MolLogP",
+      "NumHBD",
+      "NumHBA",
+      "TPSA",
+      "NumRotatableBonds",
+      "RingCount",
+      "NumAromaticRings",
+      "FractionCSP3",
+      "HeavyAtomCount",
+      "MolMR",
+      "BertzCT"
+    ]
+  },
+  "preprocessing": {
+    "raw_count": 1128,
+    "invalid_or_missing": 0,
+    "salts_or_mixtures_dropped": 0,
+    "duplicates_merged": 11,
+    "clean_unique_count": 1117
+  },
+  "metrics": {
+    "train_count": 893,
+    "val_count": 111,
+    "test_count": 113,
+    "val": {
+      "mae": 0.8436,
+      "rmse": 1.0684,
+      "r2": 0.7526
+    },
+    "test": {
+      "mae": 0.6818,
+      "rmse": 0.8704,
+      "r2": 0.806
+    }
+  },
+  "seed": 42
+}

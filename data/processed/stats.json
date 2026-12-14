@@ -1,0 +1,9 @@
+{
+  "raw_count": 112500,
+  "non_empty_count": 112500,
+  "valid_count": 112500,
+  "unique_count": 112500,
+  "train_count": 90000,
+  "val_count": 10000,
+  "test_count": 12500
+}
