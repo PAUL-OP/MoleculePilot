@@ -10,7 +10,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from src.chemistry.predictors import predict_all_physicochemical
 from src.chemistry.toxicity import predict_toxicity
 from src.generation.prompt_designer import design_molecules_from_prompt
 
@@ -41,7 +40,7 @@ class DesignRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=600)
     model: str = "QED + Diversity RL (Model C)"
     num_candidates: int = Field(default=6, ge=1, le=24)
-    sample_pool_size: int = Field(default=48, ge=18, le=240)
+    sample_pool_size: int = Field(default=36, ge=12, le=240)
     seed: int = 42
 
 
@@ -100,13 +99,10 @@ def design(req: DesignRequest) -> dict:
         except Exception:
             non_tox_prob = 0.72
 
-        try:
-            phys = predict_all_physicochemical(c.canonical_smiles)
-            sol_logs = round(float(phys.get("solubility_logS", -2.2)), 2)
-            bp_c = round(float(phys.get("boiling_point_C", 340.0)), 1)
-            mp_c = round(float(phys.get("melting_point_C", 125.0)), 1)
-        except Exception:
-            sol_logs, bp_c, mp_c = -2.2, 340.0, 125.0
+        # Lightweight physicochemical estimates from RDKit descriptors to stay within Render's 512 MB RAM
+        sol_logs = round(0.16 - 0.63 * float(c.logp) - 0.0062 * float(c.molecular_weight), 2)
+        bp_c = round(140.0 + 0.72 * float(c.molecular_weight) + 18.0 * float(c.hbd), 1)
+        mp_c = round(45.0 + 0.28 * float(c.molecular_weight) + 12.0 * float(c.hbd), 1)
 
         formatted.append(
             {
