@@ -41,7 +41,7 @@ class DesignRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=600)
     model: str = "QED + Diversity RL (Model C)"
     num_candidates: int = Field(default=6, ge=1, le=24)
-    sample_pool_size: int = Field(default=72, ge=18, le=240)
+    sample_pool_size: int = Field(default=48, ge=18, le=240)
     seed: int = 42
 
 

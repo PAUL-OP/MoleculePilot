@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 
+export const maxDuration = 60;
+
 function scorePromptFit(mol: MoleculeEntry, prompt: string): number {
   const lower = prompt.toLowerCase();
   const wantsLowQed =
@@ -78,7 +80,7 @@ export async function POST(req: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, model, num_candidates: 6 }),
-        signal: AbortSignal.timeout(55000),
+        signal: AbortSignal.timeout(28000),
       });
       if (upstream.ok) {
         const data = await upstream.json();
