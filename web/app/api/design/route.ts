@@ -4,13 +4,13 @@ import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 function scorePromptFit(mol: MoleculeEntry, prompt: string): number {
   const lower = prompt.toLowerCase();
   const wantsLowQed =
-    /\blow\s+qed\b/.test(lower) || /\bqed\s*(?:under|below|<|<=)\s*([0-9.]+)/.test(lower);
+    /\blow\s+qed\b|\bqed\s+low\b/.test(lower) ||
+    /\bqed\s*(?:under|below|<|<=)\s*([0-9.]+)/.test(lower);
   const qedMaxMatch = lower.match(/\bqed\s*(?:under|below|<|<=)\s*([0-9.]+)/);
   const qedMinMatch = lower.match(/\bqed\s*(?:above|over|>|>=)\s*([0-9.]+)/);
 
   let raw = (mol.painsAlerts === 0 ? 0.15 : 0) + (1 - mol.saScore / 10) * 0.1;
 
-  // QED preference (respect explicit low-QED or threshold requests)
   if (wantsLowQed) {
     raw += (1 - mol.qed) * 0.7;
     if (qedMaxMatch) {
@@ -25,41 +25,38 @@ function scorePromptFit(mol: MoleculeEntry, prompt: string): number {
     }
   }
 
-  // Molecular weight constraints
   const mwMinMatch = lower.match(/\bmw\s*(?:above|over|greater than|>=|>)\s*([0-9.]+)/);
   const mwMaxMatch = lower.match(/\bmw\s*(?:under|below|less than|<=|<)\s*([0-9.]+)/);
   if (mwMinMatch) {
     const minMw = parseFloat(mwMinMatch[1]);
     raw += mol.mw >= minMw ? 0.35 + Math.min(0.15, (mol.mw - minMw) / 200) : -0.45;
-  } else if (/\bhigh\s+mw\b|\blarge\b/.test(lower)) {
+  } else if (/\bhigh\s+mw\b|\bmw\s+high\b|\blarge\b/.test(lower)) {
     raw += Math.min(0.4, mol.mw / 500);
   }
 
   if (mwMaxMatch) {
     const maxMw = parseFloat(mwMaxMatch[1]);
     raw += mol.mw <= maxMw ? 0.35 + Math.min(0.15, (maxMw - mol.mw) / 200) : -0.45;
-  } else if (/\blow\s+mw\b|\bsmall\b/.test(lower)) {
+  } else if (/\blow\s+mw\b|\bmw\s+low\b|\bsmall\b/.test(lower)) {
     raw += Math.max(0, 0.35 - mol.mw / 600);
   }
 
-  // LogP constraints
-  const logpMinMatch = lower.match(/\blogp\s*(?:above|over|greater than|>=|>)\s*(-?[0-9.]+)/);
-  const logpMaxMatch = lower.match(/\blogp\s*(?:under|below|less than|<=|<)\s*(-?[0-9.]+)/);
+  const logpMinMatch = lower.match(/\blog\s*p\s*(?:above|over|greater than|>=|>)\s*(-?[0-9.]+)/);
+  const logpMaxMatch = lower.match(/\blog\s*p\s*(?:under|below|less than|<=|<)\s*(-?[0-9.]+)/);
   if (logpMinMatch) {
     const minL = parseFloat(logpMinMatch[1]);
     raw += mol.logp >= minL ? 0.25 : -0.3;
-  } else if (/\bhigh\s+logp\b|\blipophilic\b/.test(lower)) {
+  } else if (/\bhigh\s+log\s*p\b|\blog\s*p\s+high\b|\blipophilic\b/.test(lower)) {
     raw += Math.min(0.3, Math.max(0, mol.logp) / 5);
   }
 
   if (logpMaxMatch) {
     const maxL = parseFloat(logpMaxMatch[1]);
     raw += mol.logp <= maxL ? 0.25 : -0.3;
-  } else if (/\blow\s+logp\b|\bsoluble\b/.test(lower)) {
-    raw += mol.logp <= 2.0 ? 0.25 : -0.15;
+  } else if (/\blow\s+log\s*p\b|\blog\s*p\s+low\b|\bsoluble\b/.test(lower)) {
+    raw += Math.max(0, 0.35 - mol.logp / 6);
   }
 
-  // Tag & domain matches
   for (const tag of mol.tags) {
     if (lower.includes(tag)) raw += 0.16;
   }
@@ -73,6 +70,26 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const prompt = String(body.prompt || "");
   const model = String(body.model || "All");
+
+  const pythonApiUrl = process.env.PYTHON_API_URL?.replace(/\/$/, "");
+  if (pythonApiUrl) {
+    try {
+      const upstream = await fetch(`${pythonApiUrl}/design`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, model, num_candidates: 6 }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (upstream.ok) {
+        const data = await upstream.json();
+        if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+          return NextResponse.json(data);
+        }
+      }
+    } catch {
+      // Fall back to local curated ranking if the Python inference service is unreachable
+    }
+  }
 
   const pool =
     model === "All"
@@ -93,5 +110,5 @@ export async function POST(req: NextRequest) {
     promptFit: Number((0.45 + ((raw - minRaw) / span) * 0.54).toFixed(4)),
   }));
 
-  return NextResponse.json({ prompt, candidates: ranked });
+  return NextResponse.json({ prompt, source: "curated_fallback", candidates: ranked });
 }
