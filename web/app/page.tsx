@@ -113,7 +113,7 @@ export default function HomePage() {
         if (data.source === "curated_fallback") {
           setFeedback({
             type: "error",
-            text: "Live Python server is waking up or unreachable — showing curated fallback. Click Design Candidates again in a few seconds for live GRU molecules.",
+            text: `Fallback mode (${data.fallbackReason || "server unreachable"}). Click Design Candidates again once Render is awake.`,
           });
         }
       } else {

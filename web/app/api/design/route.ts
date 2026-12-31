@@ -68,28 +68,58 @@ function scorePromptFit(mol: MoleculeEntry, prompt: string): number {
   return raw;
 }
 
+export async function GET() {
+  const pythonApiUrl = process.env.PYTHON_API_URL?.replace(/\/$/, "");
+  if (!pythonApiUrl) {
+    return NextResponse.json({ pythonApiConfigured: false });
+  }
+  try {
+    const res = await fetch(`${pythonApiUrl}/health`, {
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await res.text();
+    return NextResponse.json({
+      pythonApiConfigured: true,
+      url: pythonApiUrl,
+      status: res.status,
+      body: text.slice(0, 300),
+    });
+  } catch (err) {
+    return NextResponse.json({
+      pythonApiConfigured: true,
+      url: pythonApiUrl,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const prompt = String(body.prompt || "");
   const model = String(body.model || "All");
 
   const pythonApiUrl = process.env.PYTHON_API_URL?.replace(/\/$/, "");
+  let fallbackReason = pythonApiUrl ? "unknown" : "PYTHON_API_URL not set";
+
   if (pythonApiUrl) {
     try {
       const upstream = await fetch(`${pythonApiUrl}/design`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, model, num_candidates: 6 }),
-        signal: AbortSignal.timeout(28000),
+        signal: AbortSignal.timeout(55000),
       });
       if (upstream.ok) {
         const data = await upstream.json();
         if (Array.isArray(data.candidates) && data.candidates.length > 0) {
           return NextResponse.json(data);
         }
+        fallbackReason = "Upstream returned empty candidates";
+      } else {
+        fallbackReason = `Upstream HTTP ${upstream.status}`;
       }
-    } catch {
-      // Fall back to local curated ranking if the Python inference service is unreachable
+    } catch (err) {
+      fallbackReason = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -112,5 +142,10 @@ export async function POST(req: NextRequest) {
     promptFit: Number((0.45 + ((raw - minRaw) / span) * 0.54).toFixed(4)),
   }));
 
-  return NextResponse.json({ prompt, source: "curated_fallback", candidates: ranked });
+  return NextResponse.json({
+    prompt,
+    source: "curated_fallback",
+    fallbackReason,
+    candidates: ranked,
+  });
 }
