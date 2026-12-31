@@ -110,6 +110,12 @@ export default function HomePage() {
       if (Array.isArray(data.candidates) && data.candidates.length > 0) {
         setCandidates(data.candidates.slice(0, 6));
         setActiveMol(data.candidates[0]);
+        if (data.source === "curated_fallback") {
+          setFeedback({
+            type: "error",
+            text: "Live Python server is waking up or unreachable — showing curated fallback. Click Design Candidates again in a few seconds for live GRU molecules.",
+          });
+        }
       } else {
         setFeedback({ type: "error", text: "No candidates returned for this prompt." });
       }

@@ -73,6 +73,7 @@ class DesignSpec:
     hbd_max: Optional[int] = None
     hba_max: Optional[int] = None
     target_qed: float = 0.70
+    prefer_low_qed: bool = False
     prefer_easy_synthesis: bool = False
     require_clean_alerts: bool = False
     require_lipinski: bool = False
@@ -136,7 +137,7 @@ def parse_design_prompt(prompt: str) -> DesignSpec:
     mw_lo, mw_hi = _extract_range_or_bound(lower, r"(?:mw|molecular weight|mass)")
     spec.mw_min, spec.mw_max = mw_lo, mw_hi
 
-    lp_lo, lp_hi = _extract_range_or_bound(lower, r"(?:logp|clogp|lipophilicity)")
+    lp_lo, lp_hi = _extract_range_or_bound(lower, r"(?:log\s*p|clogp|lipophilicity)")
     spec.logp_min, spec.logp_max = lp_lo, lp_hi
 
     _, tpsa_hi = _extract_range_or_bound(lower, r"(?:tpsa|polar surface area)")
@@ -154,10 +155,20 @@ def parse_design_prompt(prompt: str) -> DesignSpec:
     if qed_val is not None:
         spec.target_qed = min(0.95, max(0.3, qed_val))
 
-    if any(k in lower for k in ("small", "compact", "fragment", "lightweight")):
+    if any(k in lower for k in ("low qed", "qed low")):
+        spec.prefer_low_qed = True
+        spec.target_qed = min(spec.target_qed, 0.55)
+        spec.notes.append(f"Low QED target (QED <= {spec.target_qed:.2f})")
+
+    if any(k in lower for k in ("small", "compact", "fragment", "lightweight", "low mw", "mw low")):
         if spec.mw_max is None:
             spec.mw_max = 300.0
         spec.notes.append("Small/compact molecule (MW <= 300)")
+
+    if any(k in lower for k in ("large", "high mw", "mw high")):
+        if spec.mw_min is None:
+            spec.mw_min = 300.0
+        spec.notes.append(f"Larger molecule (MW >= {spec.mw_min:.0f})")
 
     if any(k in lower for k in ("drug-like", "druglike", "high qed", "lead-like", "potent")):
         spec.target_qed = max(spec.target_qed, 0.78)
@@ -176,9 +187,10 @@ def parse_design_prompt(prompt: str) -> DesignSpec:
         spec.hbd_max = min(spec.hbd_max, 3) if spec.hbd_max is not None else 3
         spec.notes.append("CNS/BBB profile (MW <= 400, TPSA <= 90, HBD <= 3)")
 
-    if any(k in lower for k in ("soluble", "hydrophilic", "polar", "water-soluble")):
-        spec.logp_max = min(spec.logp_max, 2.5) if spec.logp_max is not None else 2.5
-        spec.notes.append(f"Soluble profile (LogP <= {spec.logp_max:.1f})")
+    if any(k in lower for k in ("soluble", "hydrophilic", "polar", "water-soluble", "low logp", "logp low", "low log p", "log p low")):
+        cap = 1.5 if any(k in lower for k in ("low logp", "logp low", "low log p", "log p low")) else 2.5
+        spec.logp_max = min(spec.logp_max, cap) if spec.logp_max is not None else cap
+        spec.notes.append(f"Soluble / low-LogP profile (LogP <= {spec.logp_max:.1f})")
 
     if any(k in lower for k in ("lipophilic", "hydrophobic", "membrane")):
         spec.logp_min = max(spec.logp_min, 2.0) if spec.logp_min is not None else 2.0
@@ -242,12 +254,20 @@ def score_candidate_against_spec(
     matched: list[str] = []
     missed: list[str] = []
 
-    qed_score = min(1.0, props.qed / max(spec.target_qed, 1e-6))
-    scores.append((qed_score, 2.0))
-    if props.qed >= spec.target_qed - 0.05:
-        matched.append(f"QED={props.qed:.2f}")
+    if spec.prefer_low_qed:
+        qed_score = _bound_score(props.qed, None, spec.target_qed, scale=0.35)
+        scores.append((qed_score, 2.0))
+        if props.qed <= spec.target_qed:
+            matched.append(f"QED={props.qed:.2f}")
+        else:
+            missed.append(f"QED={props.qed:.2f} (>{spec.target_qed:.2f})")
     else:
-        missed.append(f"QED={props.qed:.2f} (<{spec.target_qed:.2f})")
+        qed_score = min(1.0, props.qed / max(spec.target_qed, 1e-6))
+        scores.append((qed_score, 2.0))
+        if props.qed >= spec.target_qed - 0.05:
+            matched.append(f"QED={props.qed:.2f}")
+        else:
+            missed.append(f"QED={props.qed:.2f} (<{spec.target_qed:.2f})")
 
     if spec.mw_min is not None or spec.mw_max is not None:
         assert props.molecular_weight is not None
