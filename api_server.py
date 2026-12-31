@@ -59,6 +59,16 @@ def _resolve_checkpoint(model_name: str) -> Path:
     raise FileNotFoundError("No PyTorch model checkpoints found in checkpoints/.")
 
 
+@app.get("/")
+def root() -> dict:
+    return {
+        "service": "MoleculePilot Inference API",
+        "docs": "/docs",
+        "health": "/health",
+        "design": "POST /design",
+    }
+
+
 @app.get("/health")
 def health() -> dict:
     available = {name: path.exists() for name, path in MODEL_MAP.items()}

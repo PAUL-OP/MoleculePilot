@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, model, num_candidates: 6 }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(55000),
       });
       if (upstream.ok) {
         const data = await upstream.json();
