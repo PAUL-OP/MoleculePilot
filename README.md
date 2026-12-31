@@ -40,6 +40,11 @@ MoleculePilot/
 │   ├── evaluation/metrics.py           # 6-KPI model comparison & CSV export formatting
 │   └── run_pipeline.py                 # Full Steps 1–9 experiment runner
 ├── app/streamlit_app.py                # Interactive Streamlit dashboard
+├── web/                                # Next.js 15 + Three.js + MongoDB Atlas web studio
+│   ├── app/                            # App Router pages (/, /workspace, /inspector, /benchmark, /telemetry)
+│   ├── components/                     # Navbar, VoxelMolecule3D, MoleculeCard
+│   ├── lib/                            # Curated molecule & benchmark data + MongoDB client
+│   └── package.json
 ├── checkpoints/
 ├── tests/
 └── requirements.txt
@@ -47,7 +52,27 @@ MoleculePilot/
 
 ---
 
-## Quick Start
+## Web Application (`web/`) & Vercel Deployment
+
+The `web/` directory provides the full-screen **MoleculePilot** web studio built with **Next.js 15**, **Tailwind CSS**, **Three.js**, and **MongoDB Atlas**.
+
+### Run Locally
+```powershell
+cd web
+npm install
+npm run dev
+```
+Open `http://localhost:3000` in your browser.
+
+### Deploy to Vercel
+1. Import the repository (`https://github.com/PAUL-OP/MoleculePilot`) in **Vercel**.
+2. Set the **Root Directory** to `web`.
+3. Add `MONGODB_URI` in **Project Settings → Environment Variables** if you want MongoDB Atlas persistence enabled (optional; falls back to curated candidates if unset).
+4. Deploy.
+
+---
+
+## Quick Start (Python / ML Pipeline)
 
 ### 1. Install Dependencies
 ```powershell
