@@ -19,6 +19,7 @@ import {
   Wand2,
 } from "lucide-react";
 import MoleculeCard from "@/components/MoleculeCard";
+import InteractiveBohrAtom from "@/components/InteractiveBohrAtom";
 import VantaMolecularBg from "@/components/VantaMolecularBg";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
@@ -270,102 +271,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Stylized Orbital 3D Molecule Visual */}
+          {/* Interactive Bohr Atom Model (electrons scatter outwards on hover) */}
           <div className="relative flex items-center justify-center lg:col-span-6">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl sm:h-96 sm:w-96"
-            />
-            <div className="animate-float-slow relative w-full max-w-[460px]">
-              <svg
-                viewBox="0 0 460 300"
-                className="h-auto w-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)]"
-                role="img"
-                aria-label="3D molecular orbital illustration"
-              >
-                <defs>
-                  <radialGradient id="sphereC" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stopColor="#94a3b8" />
-                    <stop offset="55%" stopColor="#475569" />
-                    <stop offset="100%" stopColor="#1e293b" />
-                  </radialGradient>
-                  <radialGradient id="sphereN" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stopColor="#93c5fd" />
-                    <stop offset="55%" stopColor="#3b82f6" />
-                    <stop offset="100%" stopColor="#1d4ed8" />
-                  </radialGradient>
-                  <radialGradient id="sphereO" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stopColor="#fca5a5" />
-                    <stop offset="55%" stopColor="#ef4444" />
-                    <stop offset="100%" stopColor="#b91c1c" />
-                  </radialGradient>
-                  <radialGradient id="sphereH" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="65%" stopColor="#cbd5e1" />
-                    <stop offset="100%" stopColor="#64748b" />
-                  </radialGradient>
-                </defs>
-
-                {/* Orbital Rings */}
-                <ellipse
-                  cx="230"
-                  cy="160"
-                  rx="205"
-                  ry="68"
-                  transform="rotate(-14 230 160)"
-                  fill="none"
-                  stroke="#2ee59d"
-                  strokeOpacity="0.32"
-                  strokeWidth="1.5"
-                />
-                <ellipse
-                  cx="230"
-                  cy="155"
-                  rx="170"
-                  ry="48"
-                  transform="rotate(10 230 155)"
-                  fill="none"
-                  stroke="#43c6d9"
-                  strokeOpacity="0.22"
-                  strokeWidth="1.2"
-                />
-
-                {/* Bonds */}
-                <g stroke="#e2e8f0" strokeWidth="6.5" strokeLinecap="round">
-                  <line x1="110" y1="150" x2="155" y2="115" />
-                  <line x1="155" y1="115" x2="210" y2="130" />
-                  <line x1="210" y1="130" x2="210" y2="185" />
-                  <line x1="210" y1="185" x2="155" y2="205" />
-                  <line x1="155" y1="205" x2="110" y2="150" />
-                  <line x1="210" y1="130" x2="268" y2="105" />
-                  <line x1="268" y1="105" x2="318" y2="140" />
-                  <line x1="318" y1="140" x2="275" y2="195" />
-                  <line x1="275" y1="195" x2="210" y2="185" />
-                  <line x1="318" y1="140" x2="375" y2="135" />
-                  <line x1="268" y1="105" x2="278" y2="55" />
-                  <line x1="155" y1="115" x2="142" y2="68" />
-                  <line x1="110" y1="150" x2="64" y2="155" />
-                  <line x1="375" y1="135" x2="405" y2="95" />
-                </g>
-
-                {/* Atom Spheres */}
-                <circle cx="110" cy="150" r="17" fill="url(#sphereC)" />
-                <circle cx="155" cy="115" r="18" fill="url(#sphereC)" />
-                <circle cx="210" cy="130" r="18" fill="url(#sphereN)" />
-                <circle cx="210" cy="185" r="17" fill="url(#sphereC)" />
-                <circle cx="155" cy="205" r="16" fill="url(#sphereC)" />
-                <circle cx="268" cy="105" r="18" fill="url(#sphereC)" />
-                <circle cx="318" cy="140" r="18" fill="url(#sphereN)" />
-                <circle cx="275" cy="195" r="17" fill="url(#sphereO)" />
-                <circle cx="375" cy="135" r="16" fill="url(#sphereC)" />
-
-                {/* Terminal Oxygen & Hydrogen Atoms */}
-                <circle cx="64" cy="155" r="13" fill="url(#sphereO)" />
-                <circle cx="278" cy="55" r="12" fill="url(#sphereH)" />
-                <circle cx="142" cy="68" r="12" fill="url(#sphereH)" />
-                <circle cx="405" cy="95" r="12" fill="url(#sphereH)" />
-              </svg>
-            </div>
+            <InteractiveBohrAtom />
           </div>
         </div>
       </section>
