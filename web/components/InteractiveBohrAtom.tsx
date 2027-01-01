@@ -85,8 +85,19 @@ export default function InteractiveBohrAtom() {
     ];
 
     let animId = 0;
+    let inView = true;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
 
     const render = () => {
+      animId = requestAnimationFrame(render);
+      if (!inView) return;
       ctx.clearRect(0, 0, size, size);
 
       // Soft radial aura behind nucleus
@@ -199,6 +210,7 @@ export default function InteractiveBohrAtom() {
 
     return () => {
       cancelAnimationFrame(animId);
+      observer.disconnect();
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
     };

@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Atom, Orbit, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Atom, Info, Orbit, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from "lucide-react";
 import { smilesTo3DGraph, type Atom3D } from "@/lib/molecules";
+
+type ViewMode = "ball_stick" | "density" | "orbital";
 
 const ELEMENT_COLORS: Record<string, number> = {
   C: 0x475569,
@@ -25,6 +27,17 @@ const ELEMENT_RADII: Record<string, number> = {
   Cl: 0.54,
   Br: 0.58,
   P: 0.54,
+};
+
+const DENSITY_COLORS: Record<string, number> = {
+  C: 0x60a5fa,
+  N: 0x22d3ee,
+  O: 0xa78bfa,
+  S: 0x22d3ee,
+  F: 0x2dd4bf,
+  Cl: 0x60a5fa,
+  Br: 0xa78bfa,
+  P: 0x22d3ee,
 };
 
 const CPK_LEGEND = [
@@ -52,9 +65,15 @@ export default function VoxelMolecule3D({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const autoRotateRef = useRef(true);
+  const [viewMode, setViewMode] = useState<ViewMode>("ball_stick");
+  const viewModeRef = useRef<ViewMode>("ball_stick");
   const [selectedAtom, setSelectedAtom] = useState<Atom3D | null>(null);
+  const selectedAtomRef = useRef<Atom3D | null>(null);
+
   const resetCamRef = useRef<(() => void) | null>(null);
   const zoomCamRef = useRef<((delta: number) => void) | null>(null);
+  const wakeRenderRef = useRef<(() => void) | null>(null);
+  const updateOrbitalTargetRef = useRef<((atom: Atom3D | null) => void) | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -65,7 +84,19 @@ export default function VoxelMolecule3D({
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
+    wakeRenderRef.current?.();
   }, [autoRotate]);
+
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+    wakeRenderRef.current?.();
+  }, [viewMode]);
+
+  useEffect(() => {
+    selectedAtomRef.current = selectedAtom;
+    updateOrbitalTargetRef.current?.(selectedAtom);
+    wakeRenderRef.current?.();
+  }, [selectedAtom]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -78,13 +109,12 @@ export default function VoxelMolecule3D({
     const fov = 42;
     const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 200);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Sophisticated 3-point studio lighting: neutral warm key + cool cyan rim
     const ambient = new THREE.AmbientLight(0xf1f5f9, 0.95);
     scene.add(ambient);
     const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
@@ -97,11 +127,12 @@ export default function VoxelMolecule3D({
     const molGroup = new THREE.Group();
     const { atoms, bonds } = smilesTo3DGraph(smiles);
 
+    // 1. Atoms
     const atomMeshes: THREE.Mesh[] = [];
     atoms.forEach((atom) => {
       const color = ELEMENT_COLORS[atom.element] ?? 0x94a3b8;
       const r = ELEMENT_RADII[atom.element] ?? 0.46;
-      const geo = new THREE.SphereGeometry(r, 36, 36);
+      const geo = new THREE.SphereGeometry(r, 24, 24);
       const mat = new THREE.MeshStandardMaterial({
         color,
         roughness: 0.16,
@@ -114,6 +145,7 @@ export default function VoxelMolecule3D({
       atomMeshes.push(mesh);
     });
 
+    // 2. Bonds
     bonds.forEach((b) => {
       const a1 = atoms[b.from];
       const a2 = atoms[b.to];
@@ -132,7 +164,7 @@ export default function VoxelMolecule3D({
       const radius = b.order > 1 ? 0.075 : 0.11;
 
       offsets.forEach((off) => {
-        const geo = new THREE.CylinderGeometry(radius, radius, len, 18);
+        const geo = new THREE.CylinderGeometry(radius, radius, len, 14);
         const mat = new THREE.MeshStandardMaterial({
           color: 0xf8fafc,
           roughness: 0.22,
@@ -144,6 +176,92 @@ export default function VoxelMolecule3D({
         molGroup.add(cyl);
       });
     });
+
+    // 3. Illustrative Electron Probability-Density Clouds (dual translucent shells)
+    const densityGroup = new THREE.Group();
+    const densityMats: { mat: THREE.MeshPhysicalMaterial; baseOpacity: number }[] = [];
+    atoms.forEach((atom) => {
+      const r = ELEMENT_RADII[atom.element] ?? 0.46;
+      const color = DENSITY_COLORS[atom.element] ?? 0x60a5fa;
+
+      const innerGeo = new THREE.SphereGeometry(r * 1.9, 20, 20);
+      const innerMat = new THREE.MeshPhysicalMaterial({
+        color,
+        transparent: true,
+        opacity: 0,
+        roughness: 0.25,
+        depthWrite: false,
+      });
+      const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+      innerMesh.position.set(atom.x, atom.y, atom.z);
+      densityGroup.add(innerMesh);
+      densityMats.push({ mat: innerMat, baseOpacity: 0.18 });
+
+      const outerGeo = new THREE.SphereGeometry(r * 2.55, 20, 20);
+      const outerMat = new THREE.MeshPhysicalMaterial({
+        color: 0xa78bfa,
+        transparent: true,
+        opacity: 0,
+        roughness: 0.3,
+        depthWrite: false,
+      });
+      const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+      outerMesh.position.set(atom.x, atom.y, atom.z);
+      densityGroup.add(outerMesh);
+      densityMats.push({ mat: outerMat, baseOpacity: 0.08 });
+    });
+    molGroup.add(densityGroup);
+
+    // 4. Illustrative s & p Orbital Group (centered on selected atom or default heteroatom)
+    const defaultOrbitalAtom =
+      atoms.find((a) => a.element !== "C" && a.element !== "H") ?? atoms[0] ?? null;
+
+    const orbitalGroup = new THREE.Group();
+    const sMat = new THREE.MeshPhysicalMaterial({
+      color: 0x60a5fa,
+      transparent: true,
+      opacity: 0,
+      roughness: 0.2,
+      depthWrite: false,
+    });
+    const sOrbital = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 24), sMat);
+    orbitalGroup.add(sOrbital);
+
+    // p-orbital two-lobe dumbbell (+ phase cyan, - phase violet)
+    const pMatPos = new THREE.MeshPhysicalMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0,
+      roughness: 0.2,
+      depthWrite: false,
+    });
+    const pMatNeg = new THREE.MeshPhysicalMaterial({
+      color: 0xa78bfa,
+      transparent: true,
+      opacity: 0,
+      roughness: 0.2,
+      depthWrite: false,
+    });
+    const lobeGeo = new THREE.SphereGeometry(0.62, 22, 22);
+    lobeGeo.scale(0.85, 1.45, 0.85);
+
+    const pLobePos = new THREE.Mesh(lobeGeo, pMatPos);
+    pLobePos.position.set(0, 0.92, 0);
+    const pLobeNeg = new THREE.Mesh(lobeGeo, pMatNeg);
+    pLobeNeg.position.set(0, -0.92, 0);
+    orbitalGroup.add(pLobePos, pLobeNeg);
+
+    const applyOrbitalTarget = (target: Atom3D | null) => {
+      const atom = target ?? defaultOrbitalAtom;
+      if (!atom) return;
+      orbitalGroup.position.set(atom.x, atom.y, atom.z);
+      const hasP = atom.element !== "H";
+      pLobePos.visible = hasP;
+      pLobeNeg.visible = hasP;
+    };
+    applyOrbitalTarget(selectedAtomRef.current);
+    updateOrbitalTargetRef.current = applyOrbitalTarget;
+    molGroup.add(orbitalGroup);
 
     scene.add(molGroup);
 
@@ -168,6 +286,59 @@ export default function VoxelMolecule3D({
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
+    let densityProgress = viewModeRef.current === "density" ? 1 : 0;
+    let orbitalProgress = viewModeRef.current === "orbital" ? 1 : 0;
+
+    let animId = 0;
+    let loopScheduled = false;
+
+    const tick = () => {
+      loopScheduled = false;
+      const targetDensity = viewModeRef.current === "density" ? 1 : 0;
+      const targetOrbital = viewModeRef.current === "orbital" ? 1 : 0;
+
+      densityProgress += (targetDensity - densityProgress) * 0.14;
+      orbitalProgress += (targetOrbital - orbitalProgress) * 0.14;
+
+      if (Math.abs(targetDensity - densityProgress) < 0.005) densityProgress = targetDensity;
+      if (Math.abs(targetOrbital - orbitalProgress) < 0.005) orbitalProgress = targetOrbital;
+
+      densityGroup.visible = densityProgress > 0.005;
+      densityMats.forEach(({ mat, baseOpacity }) => {
+        mat.opacity = baseOpacity * densityProgress;
+      });
+
+      orbitalGroup.visible = orbitalProgress > 0.005;
+      sMat.opacity = 0.16 * orbitalProgress;
+      pMatPos.opacity = 0.34 * orbitalProgress;
+      pMatNeg.opacity = 0.34 * orbitalProgress;
+      const orbScale = 0.72 + 0.28 * orbitalProgress;
+      orbitalGroup.scale.set(orbScale, orbScale, orbScale);
+
+      if (autoRotateRef.current && !isDragging) {
+        molGroup.rotation.y += 0.0045;
+      }
+
+      renderer.render(scene, camera);
+
+      const transitioning =
+        Math.abs(targetDensity - densityProgress) > 0.005 ||
+        Math.abs(targetOrbital - orbitalProgress) > 0.005;
+
+      if (autoRotateRef.current || isDragging || transitioning) {
+        scheduleRender();
+      }
+    };
+
+    const scheduleRender = () => {
+      if (!loopScheduled) {
+        loopScheduled = true;
+        animId = requestAnimationFrame(tick);
+      }
+    };
+
+    wakeRenderRef.current = scheduleRender;
+
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
@@ -175,6 +346,7 @@ export default function VoxelMolecule3D({
       isDragging = true;
       prevX = e.clientX;
       prevY = e.clientY;
+      scheduleRender();
     };
     const onPointerMove = (e: PointerEvent) => {
       if (!isDragging) return;
@@ -182,6 +354,7 @@ export default function VoxelMolecule3D({
       molGroup.rotation.x += (e.clientY - prevY) * 0.01;
       prevX = e.clientX;
       prevY = e.clientY;
+      scheduleRender();
     };
     const onPointerUp = (e: PointerEvent) => {
       const moved = Math.abs(e.clientX - prevX) + Math.abs(e.clientY - prevY);
@@ -196,19 +369,23 @@ export default function VoxelMolecule3D({
           setSelectedAtom(hits[0].object.userData.atom as Atom3D);
         }
       }
+      scheduleRender();
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       camera.position.z = Math.min(maxDist, Math.max(minDist, camera.position.z + e.deltaY * 0.008));
+      scheduleRender();
     };
 
     resetCamRef.current = () => {
       molGroup.rotation.set(0, 0, 0);
       camera.position.set(0, fitRadius * 0.18, idealDist);
       setSelectedAtom(null);
+      scheduleRender();
     };
     zoomCamRef.current = (delta: number) => {
       camera.position.z = Math.min(maxDist, Math.max(minDist, camera.position.z + delta));
+      scheduleRender();
     };
 
     const dom = renderer.domElement;
@@ -223,18 +400,12 @@ export default function VoxelMolecule3D({
       camera.aspect = w / height;
       camera.updateProjectionMatrix();
       renderer.setSize(w, height);
+      scheduleRender();
     };
     window.addEventListener("resize", onResize);
 
-    let animId = 0;
-    const animate = () => {
-      animId = requestAnimationFrame(animate);
-      if (autoRotateRef.current && !isDragging) {
-        molGroup.rotation.y += 0.005;
-      }
-      renderer.render(scene, camera);
-    };
-    animate();
+    // Initial render
+    scheduleRender();
 
     return () => {
       cancelAnimationFrame(animId);
@@ -258,49 +429,86 @@ export default function VoxelMolecule3D({
             {title ?? "3D Molecular Viewer"}
           </span>
         </div>
+
         {interactiveControls && (
           <div className="flex flex-wrap items-center gap-2">
+            {/* Viewer Mode Switcher */}
+            <div
+              role="group"
+              aria-label="Molecular visualization mode"
+              className="inline-flex overflow-hidden rounded-lg border border-slate-400/15 bg-[#17202B]"
+            >
+              {(
+                [
+                  { id: "ball_stick", label: "Ball & Stick" },
+                  { id: "density", label: "Electron Density" },
+                  { id: "orbital", label: "Orbital View" },
+                ] as const
+              ).map((m, idx) => {
+                const active = viewMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setViewMode(m.id)}
+                    className={`min-h-[42px] px-3.5 text-[13px] font-medium transition ${
+                      idx > 0 ? "border-l border-slate-400/15" : ""
+                    } ${
+                      active
+                        ? "bg-[#22D3EE]/15 text-[#22D3EE]"
+                        : "text-[#94A3B8] hover:bg-[#1e2937] hover:text-[#F1F5F9]"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="inline-flex overflow-hidden rounded-lg border border-slate-400/15 bg-[#17202B]">
               <button
                 type="button"
                 onClick={() => zoomCamRef.current?.(-1.2)}
-                className="inline-flex min-h-[44px] items-center justify-center px-3.5 text-[#F1F5F9] transition hover:bg-[#1e2937]"
+                className="inline-flex min-h-[42px] items-center justify-center px-3 text-[#F1F5F9] transition hover:bg-[#1e2937]"
                 aria-label="Zoom in"
                 title="Zoom In"
               >
-                <ZoomIn className="h-5 w-5" />
+                <ZoomIn className="h-[18px] w-[18px]" />
               </button>
               <button
                 type="button"
                 onClick={() => zoomCamRef.current?.(1.2)}
-                className="inline-flex min-h-[44px] items-center justify-center border-l border-slate-400/15 px-3.5 text-[#F1F5F9] transition hover:bg-[#1e2937]"
+                className="inline-flex min-h-[42px] items-center justify-center border-l border-slate-400/15 px-3 text-[#F1F5F9] transition hover:bg-[#1e2937]"
                 aria-label="Zoom out"
                 title="Zoom Out"
               >
-                <ZoomOut className="h-5 w-5" />
+                <ZoomOut className="h-[18px] w-[18px]" />
               </button>
             </div>
+
             <button
               type="button"
               onClick={() => setAutoRotate((v) => !v)}
               aria-pressed={autoRotate}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-[15px] font-medium transition ${
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition ${
                 autoRotate
                   ? "bg-[#A78BFA]/15 text-[#A78BFA] ring-1 ring-[#A78BFA]/40"
-                  : "lab-btn-secondary"
+                  : "lab-btn-secondary !min-h-[42px]"
               }`}
               title="Toggle Spin"
             >
-              <Orbit className="h-5 w-5" />
+              <Orbit className="h-[18px] w-[18px]" />
               {autoRotate ? "Spin: On" : "Spin: Off"}
             </button>
+
             <button
               type="button"
               onClick={() => resetCamRef.current?.()}
-              className="lab-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-4 py-2 text-[15px]"
+              className="lab-btn-secondary inline-flex !min-h-[42px] items-center gap-1.5 px-3.5 py-2 text-[13px]"
               title="Reset View"
             >
-              <RotateCcw className="h-5 w-5" />
+              <RotateCcw className="h-[18px] w-[18px]" />
               Reset
             </button>
           </div>
@@ -313,9 +521,9 @@ export default function VoxelMolecule3D({
         className="w-full cursor-grab overflow-hidden rounded-lg border border-slate-400/15 bg-[#080C10] active:cursor-grabbing"
       />
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-[14px] text-[#94A3B8]">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#94A3B8]">
         <div className="flex flex-wrap items-center gap-3.5">
-          <span>Drag to rotate · Scroll to zoom · Click atom sphere</span>
+          <span>Drag to rotate · Scroll to zoom · Click atom to focus orbitals</span>
           <div className="flex flex-wrap items-center gap-2.5 border-l border-slate-400/15 pl-3.5">
             {CPK_LEGEND.map((item) => (
               <span key={item.el} className="inline-flex items-center gap-1.5 font-mono text-[13px] font-medium text-[#F1F5F9]">
@@ -341,6 +549,19 @@ export default function VoxelMolecule3D({
           <code className="max-w-[360px] truncate font-mono text-[13px] text-[#22D3EE]">{smiles}</code>
         )}
       </div>
+
+      {viewMode !== "ball_stick" && (
+        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-slate-400/15 bg-[#17202B] px-3 py-2 text-[12px] text-[#94A3B8]">
+          <Info className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+          <span>
+            {viewMode === "density"
+              ? "Illustrative electron probability-density surface (heuristic atomic radii, not DFT-computed)."
+              : `Illustrative valence s (blue) & p (cyan/violet) orbital lobes on ${
+                  selectedAtom ? `${selectedAtom.element} #${selectedAtom.id}` : "primary heteroatom"
+                } (not quantum-chemically computed).`}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
