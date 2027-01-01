@@ -20,6 +20,7 @@ import MoleculeCard from "@/components/MoleculeCard";
 import ScrollAtomExplosion from "@/components/ScrollAtomExplosion";
 import SpotlightCard from "@/components/SpotlightCard";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
+import { generateOnDevice } from "@/lib/onnxEngine";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 
 const PRESETS = [
@@ -104,6 +105,21 @@ export default function HomePage() {
     setLoading(true);
     setFeedback(null);
     try {
+      // 1. Primary path: 100% On-Device ONNX Runtime Web + RDKit.js WASM
+      try {
+        const localRes = await generateOnDevice(prompt);
+        setCandidates(localRes.candidates);
+        setActiveMol(localRes.candidates[0]);
+        setFeedback({
+          type: "success",
+          text: `Generated ${localRes.candidates.length} RDKit-validated molecules on your device (ONNX + RDKit.js WASM) in ${localRes.elapsedMs} ms.`,
+        });
+        return;
+      } catch {
+        // Fall through to Render/API fallback if ONNX assets aren't exported yet
+      }
+
+      // 2. Fallback path: /api/design (Render Python backend or curated pool)
       const res = await fetch("/api/design", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -119,7 +135,7 @@ export default function HomePage() {
         if (data.source === "curated_fallback") {
           setFeedback({
             type: "error",
-            text: `Fallback mode (${data.fallbackReason || "server unreachable"}). Click Design Candidates again once Render is awake.`,
+            text: `Fallback mode (${data.fallbackReason || "server unreachable"}). Run scripts/export_onnx.py to enable instant on-device ONNX generation.`,
           });
         }
       } else {
