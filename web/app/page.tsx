@@ -69,7 +69,7 @@ export default function HomePage() {
   const [prompt, setPrompt] = useState(DOMAIN_MODELS.drug.presets[1].prompt);
   const [activeMol, setActiveMol] = useState<MoleculeEntry>(CURATED_MOLECULES[0]);
   const [candidates, setCandidates] = useState<(MoleculeEntry & { promptFit?: number })[]>(
-    CURATED_MOLECULES.slice(0, 6).map((m) => ({ ...m, domain: "drug", promptFit: 0.94 }))
+    CURATED_MOLECULES.slice(0, 6).map((m) => ({ ...m, domain: "drug" }))
   );
   const [loading, setLoading] = useState(false);
   const [copiedSmiles, setCopiedSmiles] = useState(false);
@@ -474,7 +474,7 @@ export default function HomePage() {
           </div>
 
           {/* Domain Parameters & Target Metrics Bar */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#0E151D] px-4 py-2.5 text-[12px]">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#0E151D] px-4 py-2 text-[12px]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono uppercase tracking-wider text-[#94A3B8]">Evaluates:</span>
               {activeDomainConfig.targetMetrics.map((metric) => (
@@ -492,7 +492,7 @@ export default function HomePage() {
           </div>
 
           {/* Domain-Matched Presets */}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center gap-2">
             <span className="pr-1 font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
               Presets:
             </span>

@@ -152,12 +152,12 @@ export default function MoleculeCard({
 
   const primaryBarPct =
     domain === "organic_dye"
-      ? planarityPct ?? 0
+      ? Math.max(0, Math.min(100, planarityPct ?? 0))
       : domain === "fragrance"
-        ? Math.max(10, Math.min(100, (1 - molecule.tpsa / 100) * 100))
+        ? Math.max(0, Math.min(100, (1 - molecule.tpsa / 100) * 100))
         : domain === "green_solvent"
-          ? Math.max(10, Math.min(100, (1 - Math.max(0, molecule.logp + 1) / 5) * 100))
-          : Math.min(100, molecule.qed * 100);
+          ? Math.max(0, Math.min(100, (1 - Math.max(0, molecule.logp + 1) / 5) * 100))
+          : Math.max(0, Math.min(100, molecule.qed * 100));
 
   const primaryBarMeta =
     domain === "organic_dye"
@@ -165,27 +165,27 @@ export default function MoleculeCard({
           label: "Planarity (sp²)",
           valueText: planarityPct !== null ? `${planarityPct}%` : "N/A",
           tooltip:
-            "Planarity index: (1 − fractionCsp3) × 100 from RDKit. A fuller bar indicates higher sp² / aromatic conjugation and a flatter structure.",
+            "Planarity index: (1 − fractionCsp3) × 100 from RDKit. A fuller bar indicates more sp² carbons, an indirect indicator of conjugation (does not directly measure optical or electronic properties).",
         }
       : domain === "fragrance"
         ? {
             label: "Low-TPSA Score",
             valueText: `${Math.round(primaryBarPct)}%`,
             tooltip:
-              `Low-polarity volatility proxy: clamp((1 − TPSA / 100) × 100, 10, 100) from TPSA = ${molecule.tpsa.toFixed(1)} Å². A fuller bar indicates lower polarity and higher expected volatility.`,
+              `Low-TPSA score from TPSA = ${molecule.tpsa.toFixed(1)} Å². A fuller bar indicates lower polar surface area; low TPSA is not a direct measurement of volatility.`,
           }
         : domain === "green_solvent"
           ? {
               label: "Low-LogP Score",
               valueText: `${Math.round(primaryBarPct)}%`,
               tooltip:
-                `Hydrophilicity score: clamp((1 − max(0, LogP + 1) / 5) × 100, 10, 100) from LogP = ${molecule.logp.toFixed(2)}. A fuller bar indicates lower lipophilicity and better aqueous affinity.`,
+                `Low-LogP score from LogP = ${molecule.logp.toFixed(2)}. A fuller bar indicates lower lipophilicity (greater polarity), which does not independently establish solvent quality.`,
             }
           : {
               label: "QED Index",
               valueText: `${Math.round(primaryBarPct)}%`,
               tooltip:
-                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). A fuller bar indicates stronger drug-like physicochemical balance.`,
+                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). A fuller bar reflects stronger drug-like physicochemical balance (computational proxy, not clinical efficacy).`,
             };
 
   // Additional descriptors revealed on demand
@@ -217,9 +217,11 @@ export default function MoleculeCard({
   return (
     <SpotlightCard
       className={`cursor-pointer p-5 transition ${
-        isActivePreview ? accent.ring : "hover:border-slate-400/35"
+        isActivePreview
+          ? "ring-1 ring-[#10B981]/55 bg-[#10B981]/[0.03]"
+          : "hover:border-slate-400/35"
       }`}
-      spotlightColor={isActivePreview ? accent.spot : "rgba(96, 165, 250, 0.08)"}
+      spotlightColor={isActivePreview ? "rgba(16, 185, 129, 0.1)" : "rgba(96, 165, 250, 0.08)"}
     >
       <div
         role="button"
@@ -251,7 +253,10 @@ export default function MoleculeCard({
               )}
             </div>
             {molecule.promptFit !== undefined && (
-              <p className="mt-1 font-mono text-[12px] text-[#94A3B8]">
+              <p
+                className="mt-1 font-mono text-[12px] text-[#94A3B8]"
+                title="Relative constraint-matching rank within the current generated batch (not an absolute scientific score)."
+              >
                 Prompt fit{" "}
                 <span className="font-semibold tabular-nums text-[#F1F5F9]">
                   {(molecule.promptFit * 100).toFixed(0)}%
@@ -261,6 +266,15 @@ export default function MoleculeCard({
           </div>
           <span
             className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums ring-1 ${primaryBadge.cls}`}
+            title={
+              domain === "drug"
+                ? "QED (0–1): RDKit Quantitative Estimate of Drug-likeness. Higher values indicate more drug-like physicochemical properties."
+                : domain === "green_solvent"
+                  ? "Predicted aqueous solubility (logS, mol/L). Higher (less negative) values indicate higher expected water solubility."
+                  : domain === "organic_dye"
+                    ? "Number of aromatic rings calculated by RDKit (indirect structural indicator of conjugation)."
+                    : "Topological Polar Surface Area (Å²) calculated by RDKit. Not a direct measurement of volatility."
+            }
           >
             {primaryBadge.label}
           </span>
@@ -268,14 +282,30 @@ export default function MoleculeCard({
 
         {/* 3 Secondary Domain Metrics */}
         <div className="grid grid-cols-3 gap-3">
-          {secondaryMetrics.map((m) => (
-            <div key={m.label}>
-              <div className="text-[12px] text-[#94A3B8]">{m.label}</div>
-              <div className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${m.cls}`}>
-                {m.val}
+          {secondaryMetrics.map((m) => {
+            const metricTip =
+              m.label === "SA Score"
+                ? "Synthetic Accessibility heuristic (1 = easy, 10 = hard). Computational estimate, not lab-verified."
+                : m.label === "Mol Weight"
+                  ? "Molecular weight in Daltons (Da) calculated by RDKit."
+                  : m.label === "LogP"
+                    ? "Calculated octanol–water partition coefficient (lipophilicity). Lower values mean higher polarity."
+                    : m.label === "Planarity (sp²)"
+                      ? "Indirect indicator of conjugation: (1 − fractionCsp3) × 100 from RDKit."
+                      : m.label === "Est. BP"
+                        ? "Estimated boiling point (°C) from heuristic regression; not experimentally measured."
+                        : m.label === "HBD"
+                          ? "Hydrogen-bond donor count calculated by RDKit."
+                          : undefined;
+            return (
+              <div key={m.label} title={metricTip}>
+                <div className="text-[12px] text-[#94A3B8]">{m.label}</div>
+                <div className={`mt-0.5 font-mono text-[15px] font-semibold tabular-nums ${m.cls}`}>
+                  {m.val}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Primary Domain Metric Gauge */}
@@ -300,18 +330,27 @@ export default function MoleculeCard({
 
         {/* Unified Safety Strip (Toxicity + Structural Alerts + Flags) */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#0E151D] px-3 py-2 text-[13px]">
-          <span className={`inline-flex items-center gap-1.5 font-mono text-[12px] font-medium tabular-nums ${toxColor}`}>
+          <span
+            className={`inline-flex items-center gap-1.5 font-mono text-[12px] font-medium tabular-nums ${toxColor}`}
+            title="Predicted probability of non-toxicity (ClinTox proxy). Does not guarantee biological or human safety."
+          >
             Non-Tox {nonToxPct}%
           </span>
           {alerts === 0 ? (
-            <span className="inline-flex items-center gap-1 text-[12px] text-[#94A3B8]">
+            <span
+              className="inline-flex items-center gap-1 text-[12px] text-[#94A3B8]"
+              title="No RDKit/SMARTS structural alerts detected (PAINS/Brenk/defensive screen). Not experimental validation."
+            >
               <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
               0 alerts
             </span>
           ) : (
             <span
               className="inline-flex items-center gap-1 text-[12px] text-[#FB7185]"
-              title={molecule.safetyFlags?.join(", ") || `${alerts} alerts`}
+              title={
+                (molecule.safetyFlags?.join(", ") || `${alerts} alerts`) +
+                " — computational structural alert(s), not experimental validation."
+              }
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               {molecule.safetyFlags && molecule.safetyFlags.length > 0
@@ -385,7 +424,7 @@ export default function MoleculeCard({
             className="lab-btn-secondary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-[13px]"
           >
             <Eye className="h-4 w-4 text-[#22D3EE]" />
-            {isActivePreview ? "In 3D View" : "Preview 3D"}
+            Preview 3D
           </button>
         )}
         <Link
