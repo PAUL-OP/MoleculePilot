@@ -65,15 +65,29 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
     }
 
     const nucleons = [
-      { dx: -14, dy: -10, r: 12, c: "#2EE59D" },
-      { dx: 15, dy: -9, r: 11, c: "#22D3EE" },
-      { dx: -9, dy: 14, r: 11.5, c: "#34D399" },
-      { dx: 12, dy: 12, r: 12, c: "#60A5FA" },
-      { dx: 0, dy: -16, r: 10.5, c: "#2EE59D" },
-      { dx: -18, dy: 3, r: 9.5, c: "#22D3EE" },
-      { dx: 18, dy: 3, r: 9.5, c: "#34D399" },
-      { dx: 0, dy: 0, r: 14, c: "#A7F3D0" },
+      { dx: -16, dy: -12, r: 14, c: "#2EE59D" },
+      { dx: 17, dy: -11, r: 13, c: "#22D3EE" },
+      { dx: -11, dy: 16, r: 13.5, c: "#34D399" },
+      { dx: 14, dy: 14, r: 14, c: "#60A5FA" },
+      { dx: 0, dy: -19, r: 12.5, c: "#2EE59D" },
+      { dx: -21, dy: 3, r: 11.5, c: "#22D3EE" },
+      { dx: 21, dy: 3, r: 11.5, c: "#34D399" },
+      { dx: 0, dy: 0, r: 16, c: "#A7F3D0" },
     ];
+
+    // Subtle ambient field dots filling the widescreen canvas
+    const bgDots: { nx: number; ny: number; r: number; a: number; c: string }[] = [];
+    for (let i = 0; i < 90; i++) {
+      const rx = ((i * 7331 + 1291) % 1000) / 1000;
+      const ry = ((i * 4219 + 3313) % 1000) / 1000;
+      bgDots.push({
+        nx: rx,
+        ny: ry,
+        r: 1.0 + (i % 3) * 0.7,
+        a: 0.14 + (i % 5) * 0.05,
+        c: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
+      });
+    }
 
     let width = 1280;
     let height = 720;
@@ -124,11 +138,22 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
       const fieldFade = p > 0.78 ? 1 - (p - 0.78) / 0.35 : 1;
 
       const cx = width * 0.5;
-      const cy = height * 0.48;
-      const baseRx = Math.min(width, height) * 0.28 * zoomScale;
-      const baseRy = baseRx * 0.38;
+      const cy = height * (0.40 + zoomT * 0.08);
+      const baseRx = Math.min(width * 0.42, height * 0.62) * zoomScale;
+      const baseRy = baseRx * 0.34;
 
       ctx.clearRect(0, 0, width, height);
+
+      // Ambient widescreen quantum dust
+      for (let i = 0; i < bgDots.length; i++) {
+        const d = bgDots[i];
+        ctx.globalAlpha = d.a * fieldFade;
+        ctx.fillStyle = d.c;
+        ctx.beginPath();
+        ctx.arc(d.nx * width, d.ny * height, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
       // Background ambient radial glow
       const flashAlpha = 0.16 + Math.sin(burstT * Math.PI) * 0.42;
@@ -299,11 +324,17 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
       className="relative -mx-5 -mt-6 h-[200vh] w-[calc(100%+2.5rem)] lg:-mx-10 lg:w-[calc(100%+5rem)]"
       aria-label="MoleculePilot interactive atom hero"
     >
-      <div className="sticky top-[76px] flex h-[calc(100vh-76px)] w-full items-center justify-center overflow-hidden border-b border-slate-400/15 bg-[#060B10]">
+      <div className="sticky top-[76px] flex h-[calc(100vh-76px)] w-full flex-col items-center justify-end overflow-hidden border-b border-slate-400/15 bg-[#060B10] pb-16">
         <canvas
           ref={canvasRef}
           className="absolute inset-0 h-full w-full"
           aria-hidden="true"
+        />
+
+        {/* Subtle bottom scrim so typography below atom stays crisp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#060B10] via-[#060B10]/70 to-transparent"
         />
 
         {/* Phase readout pill */}
@@ -314,29 +345,25 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
           01 · Rotating Atom
         </span>
 
-        {/* Center Hero Typography Overlay (fades out cleanly as you scroll & zoom in) */}
+        {/* Hero Typography cleanly positioned below the atom core (no overlap) */}
         <div
           ref={overlayRef}
           className="relative z-10 mx-auto max-w-3xl px-6 text-center"
         >
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-400/20 bg-[#0A0F14]/75 px-4 py-1.5 font-mono text-[12px] uppercase tracking-widest text-[#22D3EE]">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-slate-400/20 bg-[#0A0F14]/80 px-4 py-1 font-mono text-[12px] uppercase tracking-widest text-[#22D3EE]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
             MOSES 100k · REINFORCE Diversity RL · RDKit
           </div>
 
-          <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F1F5F9] sm:text-6xl xl:text-[64px]">
+          <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F1F5F9] sm:text-5xl xl:text-[58px]">
             Molecule<span className="text-[#10B981]">Pilot</span>
           </h1>
 
-          <p className="mt-3 font-mono text-[14px] uppercase tracking-[0.22em] text-[#94A3B8]">
+          <p className="mt-2 font-mono text-[13px] uppercase tracking-[0.24em] text-[#94A3B8]">
             Explore · Generate · Discover
           </p>
 
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#CBD5E1] sm:text-lg">
-            Scroll down to zoom through the atomic core into your live molecular discovery studio.
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5">
             <a
               href="#prompt-designer"
               className="lab-btn-primary inline-flex items-center gap-2 px-7 py-3 text-[15px]"
@@ -357,7 +384,7 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
         {/* Scroll hint */}
         <div
           ref={hintRef}
-          className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 font-mono text-[12px] uppercase tracking-widest text-[#94A3B8]"
+          className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-[#94A3B8]"
         >
           <span>Scroll to zoom in</span>
           <ArrowDown className="h-4 w-4 text-[#10B981]" />
