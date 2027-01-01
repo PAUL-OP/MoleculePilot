@@ -437,6 +437,58 @@ function getCachedQmol(rdkit: RDKitModule, smarts: string): RDKitMol | null {
   return created;
 }
 
+// Exact Bickerton et al. (2012) RDKit ADS parameters for QED calculation
+// Used when RDKit_minimal.js omits `qed` from mol.get_descriptors()
+const QED_ADS = {
+  MW: [2.817065973, 392.5754953, 290.7489764, 2.419764353, 49.22325677, 65.37051707, 104.9805561],
+  ALOGP: [3.172690585, 137.8624751, 2.534937431, 4.581497897, 0.822739154, 0.576295591, 131.3186604],
+  HBA: [2.948620388, 160.4605972, 3.615294657, 4.435986202, 0.290141953, 1.300669958, 148.7763046],
+  HBD: [1.618662227, 1010.051101, 0.985094388, 0.000000001, 0.713820843, 0.920922555, 258.1632616],
+  PSA: [1.876861559, 125.2232657, 62.90773554, 87.83366614, 12.01999824, 28.51324732, 104.5686167],
+  ROTB: [0.010000000, 272.4121427, 2.55837997, 1.565547684, 1.271567166, 2.758063707, 105.4420403],
+  AROM: [3.21778897, 957.7374108, 2.274627939, 0.000000001, 1.317690384, 0.375760881, 312.337261],
+  ALERTS: [0.010000000, 1199.094025, -0.09002883, 0.000000001, 0.185904477, 0.875193782, 417.725314],
+} as const;
+
+const QED_WEIGHTS = [0.66, 0.46, 0.05, 0.61, 0.06, 0.65, 0.48, 0.95] as const;
+
+function ads(x: number, p: readonly [number, number, number, number, number, number, number]): number {
+  const [a, b, c, d, e, f, dmax] = p;
+  const s1 = 1 + Math.exp(-(x - c + d / 2) / e);
+  const s2 = 1 + Math.exp(-(x - c - d / 2) / f);
+  const val = (a + b * (1 / s1) * (1 - 1 / s2)) / dmax;
+  return Math.max(1e-6, Math.min(1, val));
+}
+
+function computeBickertonQED(
+  mw: number,
+  logp: number,
+  hba: number,
+  hbd: number,
+  psa: number,
+  rotb: number,
+  arom: number,
+  alerts: number
+): number {
+  const d = [
+    ads(mw, QED_ADS.MW),
+    ads(logp, QED_ADS.ALOGP),
+    ads(hba, QED_ADS.HBA),
+    ads(hbd, QED_ADS.HBD),
+    ads(psa, QED_ADS.PSA),
+    ads(rotb, QED_ADS.ROTB),
+    ads(arom, QED_ADS.AROM),
+    ads(alerts, QED_ADS.ALERTS),
+  ];
+  let wSum = 0;
+  let logSum = 0;
+  for (let i = 0; i < d.length; i++) {
+    wSum += QED_WEIGHTS[i];
+    logSum += QED_WEIGHTS[i] * Math.log(d[i]);
+  }
+  return Number(Math.max(0, Math.min(1, Math.exp(logSum / wSum))).toFixed(4));
+}
+
 function runDefensiveSafetyScreen(
   rdkit: RDKitModule,
   mol: RDKitMol,
@@ -494,12 +546,12 @@ export async function generateOnDevice(
       continue;
     }
 
-    const qed = Number((desc.qed ?? desc.QED ?? 0.6).toFixed(4));
     const mw = Number((desc.exactmw ?? desc.amw ?? 250).toFixed(2));
     const logp = Number((desc.CrippenClogP ?? 2.0).toFixed(2));
     const tpsa = Number((desc.tpsa ?? 55).toFixed(1));
     const hbd = Math.round(desc.NumHBD ?? 1);
     const hba = Math.round(desc.NumHBA ?? 3);
+    const rotb = Math.round(desc.NumRotatableBonds ?? 2);
     const rings = desc.NumRings ?? 2;
     const aromRings = desc.NumAromaticRings ?? 0;
     const fsp3 = desc.FractionCSP3 ?? 0.3;
@@ -507,6 +559,12 @@ export async function generateOnDevice(
 
     const safetyFlags = runDefensiveSafetyScreen(rdkit, mol, canon, logp);
     const halogens = (canon.match(/Cl|Br|F|I/g) || []).length;
+    const qed =
+      typeof desc.qed === "number"
+        ? Number(desc.qed.toFixed(4))
+        : typeof desc.QED === "number"
+          ? Number(desc.QED.toFixed(4))
+          : computeBickertonQED(mw, logp, hba, hbd, tpsa, rotb, aromRings, safetyFlags.length);
 
     // Domain-specific base score
     let fitScore = 0;
