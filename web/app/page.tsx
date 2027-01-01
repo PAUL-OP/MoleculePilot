@@ -106,6 +106,7 @@ export default function HomePage() {
     setFeedback(null);
     try {
       // 1. Primary path: 100% On-Device ONNX Runtime Web + RDKit.js WASM
+      let onnxError = "";
       try {
         const localRes = await generateOnDevice(prompt);
         setCandidates(localRes.candidates);
@@ -115,8 +116,8 @@ export default function HomePage() {
           text: `Generated ${localRes.candidates.length} RDKit-validated molecules on your device (ONNX + RDKit.js WASM) in ${localRes.elapsedMs} ms.`,
         });
         return;
-      } catch {
-        // Fall through to Render/API fallback if ONNX assets aren't exported yet
+      } catch (e) {
+        onnxError = e instanceof Error ? e.message : String(e);
       }
 
       // 2. Fallback path: /api/design (Render Python backend or curated pool)
@@ -126,7 +127,7 @@ export default function HomePage() {
         body: JSON.stringify({ prompt }),
       });
       if (!res.ok) {
-        throw new Error(`Design request failed (${res.status})`);
+        throw new Error(`Design request failed (${res.status}). ONNX error: ${onnxError}`);
       }
       const data = await res.json();
       if (Array.isArray(data.candidates) && data.candidates.length > 0) {
@@ -135,7 +136,12 @@ export default function HomePage() {
         if (data.source === "curated_fallback") {
           setFeedback({
             type: "error",
-            text: `Fallback mode (${data.fallbackReason || "server unreachable"}). Run scripts/export_onnx.py to enable instant on-device ONNX generation.`,
+            text: `ONNX error: ${onnxError} | Render fallback: ${data.fallbackReason || "unreachable"}`,
+          });
+        } else if (onnxError) {
+          setFeedback({
+            type: "error",
+            text: `Used Render (ONNX error: ${onnxError})`,
           });
         }
       } else {
