@@ -110,8 +110,14 @@ async function loadOnnx(): Promise<{
   }
 
   if (!cachedSession) {
+    const extRes = await fetch("/models/model_c.onnx.data");
+    const externalData = extRes.ok
+      ? [{ path: "model_c.onnx.data", data: new Uint8Array(await extRes.arrayBuffer()) }]
+      : undefined;
+
     cachedSession = await ort.InferenceSession.create("/models/model_c.onnx", {
       executionProviders: ["wasm"],
+      ...(externalData ? { externalData } : {}),
     });
   }
 
