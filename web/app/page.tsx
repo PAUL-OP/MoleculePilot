@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   Atom,
@@ -17,6 +19,7 @@ import {
   Wand2,
 } from "lucide-react";
 import MoleculeCard from "@/components/MoleculeCard";
+import VantaMolecularBg from "@/components/VantaMolecularBg";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 
@@ -93,6 +96,39 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const viewerSectionRef = useRef<HTMLDivElement | null>(null);
+  const pageRootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from(".gsap-hero-stagger", {
+        y: 22,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.09,
+        ease: "power3.out",
+      });
+
+      gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((el) => {
+        gsap.from(el, {
+          y: 26,
+          opacity: 0,
+          duration: 0.65,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
+    }, pageRootRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const handleDesign = async () => {
     setLoading(true);
@@ -196,26 +232,27 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="w-full space-y-14 pb-14">
+    <div ref={pageRootRef} className="w-full space-y-14 pb-14">
       {/* 1. Hero Section */}
       <section className="lab-hex-bg relative overflow-hidden rounded-2xl px-4 py-8 sm:px-8 lg:py-12">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="animate-fade-up space-y-6 lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-[#0A1B19]/90 px-4 py-1.5 text-[14px] font-medium text-[#2EE59D]">
+        <VantaMolecularBg />
+        <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-6">
+            <span className="gsap-hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-[#0A1B19]/90 px-4 py-1.5 text-[14px] font-medium text-[#2EE59D]">
               <Sparkles className="h-4 w-4" />
               Next-Gen Molecular Design
             </span>
 
-            <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-[#EDF7F4] sm:text-5xl xl:text-[56px]">
+            <h1 className="gsap-hero-stagger text-4xl font-bold leading-[1.08] tracking-tight text-[#EDF7F4] sm:text-5xl xl:text-[56px]">
               Design. Explore.
               <span className="block text-[#2EE59D]">Discover.</span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-[#9CB8B0] sm:text-lg">
+            <p className="gsap-hero-stagger max-w-xl text-base leading-relaxed text-[#9CB8B0] sm:text-lg">
               Harness the power of AI to design, analyze and explore molecules like never before.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="gsap-hero-stagger flex flex-wrap items-center gap-3.5 pt-1">
               <a
                 href="#prompt-designer"
                 className="lab-btn-primary inline-flex items-center gap-2.5 px-7 py-3.5 text-[16px]"
@@ -334,7 +371,7 @@ export default function HomePage() {
       </section>
 
       {/* 2. Quick Stats + Interactive 3D Molecular Viewer */}
-      <section ref={viewerSectionRef} className="grid items-stretch gap-6 lg:grid-cols-12">
+      <section ref={viewerSectionRef} className="gsap-reveal grid items-stretch gap-6 lg:grid-cols-12">
         <div className="lab-surface flex flex-col justify-between p-6 lg:col-span-5">
           <div>
             <div className="flex items-center gap-2.5 text-lg font-semibold text-[#EDF7F4]">
@@ -412,7 +449,7 @@ export default function HomePage() {
       </section>
 
       {/* 3. Get Started in 3 Simple Steps */}
-      <section className="lab-surface p-6 sm:p-8">
+      <section className="lab-surface gsap-reveal p-6 sm:p-8">
         <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-2xl font-bold tracking-tight text-[#EDF7F4] sm:text-3xl">
             Get Started in <span className="text-[#2EE59D]">3 Simple Steps</span>
@@ -450,7 +487,7 @@ export default function HomePage() {
       </section>
 
       {/* 4. Dedicated Feature Showcase */}
-      <section className="grid items-center gap-8 lg:grid-cols-12">
+      <section className="gsap-reveal grid items-center gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-[#0A1B19] px-3.5 py-1 text-[14px] font-medium text-[#2EE59D]">
             Powerful Features
@@ -619,7 +656,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. Accelerate Your Molecular Discovery CTA */}
-      <section className="lab-surface lab-hex-bg relative overflow-hidden px-6 py-12 text-center sm:px-10">
+      <section className="lab-surface lab-hex-bg gsap-reveal relative overflow-hidden px-6 py-12 text-center sm:px-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-16 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full bg-emerald-500/15 blur-3xl"
