@@ -152,12 +152,41 @@ export default function MoleculeCard({
 
   const primaryBarPct =
     domain === "organic_dye"
-      ? planarityPct ?? 60
+      ? planarityPct ?? 0
       : domain === "fragrance"
         ? Math.max(10, Math.min(100, (1 - molecule.tpsa / 100) * 100))
         : domain === "green_solvent"
           ? Math.max(10, Math.min(100, (1 - Math.max(0, molecule.logp + 1) / 5) * 100))
           : Math.min(100, molecule.qed * 100);
+
+  const primaryBarMeta =
+    domain === "organic_dye"
+      ? {
+          label: "Planarity (sp²)",
+          valueText: planarityPct !== null ? `${planarityPct}%` : "N/A",
+          tooltip:
+            "Planarity index: (1 − fractionCsp3) × 100 from RDKit. A fuller bar indicates higher sp² / aromatic conjugation and a flatter structure.",
+        }
+      : domain === "fragrance"
+        ? {
+            label: "Low-TPSA Score",
+            valueText: `${Math.round(primaryBarPct)}%`,
+            tooltip:
+              `Low-polarity volatility proxy: clamp((1 − TPSA / 100) × 100, 10, 100) from TPSA = ${molecule.tpsa.toFixed(1)} Å². A fuller bar indicates lower polarity and higher expected volatility.`,
+          }
+        : domain === "green_solvent"
+          ? {
+              label: "Low-LogP Score",
+              valueText: `${Math.round(primaryBarPct)}%`,
+              tooltip:
+                `Hydrophilicity score: clamp((1 − max(0, LogP + 1) / 5) × 100, 10, 100) from LogP = ${molecule.logp.toFixed(2)}. A fuller bar indicates lower lipophilicity and better aqueous affinity.`,
+            }
+          : {
+              label: "QED Index",
+              valueText: `${Math.round(primaryBarPct)}%`,
+              tooltip:
+                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). A fuller bar indicates stronger drug-like physicochemical balance.`,
+            };
 
   // Additional descriptors revealed on demand
   const extraDescriptors = [
@@ -249,9 +278,24 @@ export default function MoleculeCard({
           ))}
         </div>
 
-        {/* Subtle Domain Score Indicator */}
-        <div className="h-1 w-full overflow-hidden rounded-full bg-[#17202B]">
-          <div className={`h-full transition-all duration-300 ${accent.bar}`} style={{ width: `${primaryBarPct}%` }} />
+        {/* Primary Domain Metric Gauge */}
+        <div className="space-y-1.5" title={primaryBarMeta.tooltip}>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-[#94A3B8]">{primaryBarMeta.label}</span>
+            <span className="font-mono font-medium tabular-nums text-[#F1F5F9]">
+              {primaryBarMeta.valueText}
+            </span>
+          </div>
+          <div
+            className="h-1 w-full overflow-hidden rounded-full bg-[#17202B]"
+            role="progressbar"
+            aria-label={primaryBarMeta.label}
+            aria-valuenow={Math.round(primaryBarPct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className={`h-full transition-all duration-300 ${accent.bar}`} style={{ width: `${primaryBarPct}%` }} />
+          </div>
         </div>
 
         {/* Unified Safety Strip (Toxicity + Structural Alerts + Flags) */}
