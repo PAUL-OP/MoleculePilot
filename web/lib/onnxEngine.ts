@@ -99,7 +99,10 @@ async function loadOnnx(): Promise<{
 }> {
   const ort = await import("onnxruntime-web");
   ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  const ortVersion = (ort.env as unknown as { versions?: { web?: string } }).versions?.web;
+  if (ortVersion) {
+    ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`;
+  }
 
   if (!cachedMeta) {
     const metaRes = await fetch("/models/model_c_meta.json");
@@ -110,14 +113,8 @@ async function loadOnnx(): Promise<{
   }
 
   if (!cachedSession) {
-    const extRes = await fetch("/models/model_c.onnx.data");
-    const externalData = extRes.ok
-      ? [{ path: "model_c.onnx.data", data: new Uint8Array(await extRes.arrayBuffer()) }]
-      : undefined;
-
     cachedSession = await ort.InferenceSession.create("/models/model_c.onnx", {
       executionProviders: ["wasm"],
-      ...(externalData ? { externalData } : {}),
     });
   }
 
@@ -276,10 +273,9 @@ export async function generateOnDevice(prompt: string): Promise<OnDeviceResult> 
   const spec = parsePromptConstraints(prompt);
   const prefixIds = spec.seedSmiles ? encodePrefix(spec.seedSmiles, meta) : [];
 
-  const [batchA, batchB] = await Promise.all([
-    sampleBatch(20, 0.85, prefixIds, 72),
-    sampleBatch(20, 1.05, [], 72),
-  ]);
+  // Run batches sequentially (onnxruntime-web WASM does not allow concurrent session.run() on one session)
+  const batchA = await sampleBatch(20, 0.85, prefixIds, 72);
+  const batchB = await sampleBatch(20, 1.05, [], 72);
 
   const rawSmiles = [...batchA, ...batchB];
   const seen = new Set<string>();
