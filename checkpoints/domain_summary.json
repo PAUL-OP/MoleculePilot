@@ -1,0 +1,84 @@
+[
+  {
+    "domain": "green_solvent",
+    "checkpoint": "C:\\Users\\Acer\\Desktop\\MoleculePilot\\checkpoints\\domain_green_solvent.pt",
+    "before": {
+      "validity": 0.875,
+      "uniqueness": 1.0,
+      "mean_domain_score": 0.4768,
+      "mean_reward": 0.4921,
+      "unique_scaffolds": 68.0,
+      "mean_mw": 302.5433,
+      "mean_logp": 2.3685,
+      "mean_sa_score": 2.2199,
+      "mean_halogen_free": 0.8,
+      "mean_clean": 0.7857
+    },
+    "after": {
+      "validity": 0.925,
+      "uniqueness": 0.9595,
+      "mean_domain_score": 0.7264,
+      "mean_reward": 0.6868,
+      "unique_scaffolds": 71.0,
+      "mean_mw": 247.2024,
+      "mean_logp": 1.4553,
+      "mean_sa_score": 2.1623,
+      "mean_halogen_free": 0.973,
+      "mean_clean": 0.9189
+    }
+  },
+  {
+    "domain": "organic_dye",
+    "checkpoint": "C:\\Users\\Acer\\Desktop\\MoleculePilot\\checkpoints\\domain_organic_dye.pt",
+    "before": {
+      "validity": 0.875,
+      "uniqueness": 1.0,
+      "mean_domain_score": 0.7706,
+      "mean_reward": 0.6772,
+      "unique_scaffolds": 68.0,
+      "mean_mw": 302.5433,
+      "mean_aromatic_rings": 1.9571,
+      "mean_fraction_csp3": 0.3167,
+      "mean_clean": 0.7857
+    },
+    "after": {
+      "validity": 0.9625,
+      "uniqueness": 1.0,
+      "mean_domain_score": 0.9344,
+      "mean_reward": 0.8665,
+      "unique_scaffolds": 76.0,
+      "mean_mw": 300.0732,
+      "mean_aromatic_rings": 2.9091,
+      "mean_fraction_csp3": 0.1172,
+      "mean_clean": 0.8052
+    }
+  },
+  {
+    "domain": "fragrance",
+    "checkpoint": "C:\\Users\\Acer\\Desktop\\MoleculePilot\\checkpoints\\domain_fragrance.pt",
+    "before": {
+      "validity": 0.875,
+      "uniqueness": 1.0,
+      "mean_domain_score": 0.5198,
+      "mean_reward": 0.5192,
+      "unique_scaffolds": 68.0,
+      "mean_mw": 302.5433,
+      "mean_tpsa": 67.7289,
+      "mean_hbd": 0.9429,
+      "mean_has_aroma_motif": 0.5571,
+      "mean_clean": 0.7857
+    },
+    "after": {
+      "validity": 0.975,
+      "uniqueness": 1.0,
+      "mean_domain_score": 0.7835,
+      "mean_reward": 0.7755,
+      "unique_scaffolds": 77.0,
+      "mean_mw": 237.4487,
+      "mean_tpsa": 43.5071,
+      "mean_hbd": 0.5513,
+      "mean_has_aroma_motif": 0.5256,
+      "mean_clean": 0.9103
+    }
+  }
+]

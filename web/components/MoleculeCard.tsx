@@ -38,6 +38,65 @@ export default function MoleculeCard({
   const toxBar =
     nonToxPct >= 70 ? "bg-[#10B981]" : nonToxPct >= 55 ? "bg-[#F59E0B]" : "bg-[#FB7185]";
 
+  const domain = molecule.domain || "drug";
+  const planarityPct =
+    molecule.fractionCsp3 !== undefined ? Math.round((1 - molecule.fractionCsp3) * 100) : null;
+
+  // Domain-relevant primary pill (no irrelevant QED on dyes/solvents/fragrances)
+  const primaryBadge =
+    domain === "green_solvent"
+      ? { label: `logS ${molecule.solubilityLogS.toFixed(2)}`, cls: "bg-[#22D3EE]/15 text-[#22D3EE] ring-[#22D3EE]/25" }
+      : domain === "organic_dye"
+        ? { label: `${molecule.aromaticRings ?? 0} Arom. Rings`, cls: "bg-[#A78BFA]/15 text-[#A78BFA] ring-[#A78BFA]/25" }
+        : domain === "fragrance"
+          ? { label: `TPSA ${molecule.tpsa.toFixed(0)} Å²`, cls: "bg-[#F59E0B]/15 text-[#F59E0B] ring-[#F59E0B]/25" }
+          : { label: `QED ${molecule.qed.toFixed(3)}`, cls: "bg-[#A78BFA]/15 text-[#A78BFA] ring-[#A78BFA]/25" };
+
+  // Domain-relevant 4-metric grid
+  const metrics =
+    domain === "organic_dye"
+      ? [
+          { label: "Planarity (sp²)", val: planarityPct !== null ? `${planarityPct}%` : "—", cls: "text-[#22D3EE]" },
+          { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
+          { label: "LogP", val: molecule.logp.toFixed(2), cls: "text-[#F59E0B]" },
+          { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#10B981]" },
+        ]
+      : domain === "fragrance"
+        ? [
+            { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
+            { label: "Est. BP", val: `${molecule.boilingPointC.toFixed(0)} °C`, cls: "text-[#F59E0B]" },
+            { label: "HBD Count", val: `${molecule.hbd}`, cls: "text-[#22D3EE]" },
+            { label: "Non-Toxicity", val: `${nonToxPct}%`, cls: toxColor },
+          ]
+        : domain === "green_solvent"
+          ? [
+              { label: "LogP", val: molecule.logp.toFixed(2), cls: "text-[#F59E0B]" },
+              { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
+              { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#22D3EE]" },
+              { label: "Non-Toxicity", val: `${nonToxPct}%`, cls: toxColor },
+            ]
+          : [
+              { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#22D3EE]" },
+              { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
+              { label: "LogP", val: molecule.logp.toFixed(2), cls: "text-[#F59E0B]" },
+              { label: "Non-Toxicity", val: `${nonToxPct}%`, cls: toxColor },
+            ];
+
+  const barLeftPct =
+    domain === "organic_dye"
+      ? planarityPct ?? 60
+      : domain === "fragrance"
+        ? Math.max(10, Math.min(100, (1 - molecule.tpsa / 100) * 100))
+        : domain === "green_solvent"
+          ? Math.max(10, Math.min(100, (1 - Math.max(0, molecule.logp + 1) / 5) * 100))
+          : Math.min(100, molecule.qed * 100);
+  const barLeftCls =
+    domain === "green_solvent"
+      ? "bg-[#22D3EE]"
+      : domain === "fragrance"
+        ? "bg-[#F59E0B]"
+        : "bg-[#A78BFA]";
+
   return (
     <SpotlightCard
       className={`p-5 transition ${
@@ -60,8 +119,8 @@ export default function MoleculeCard({
             </div>
             <p className="mt-1 truncate text-[13px] text-[#94A3B8]">{molecule.model}</p>
           </div>
-          <span className="shrink-0 rounded-md bg-[#A78BFA]/15 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-[#A78BFA] ring-1 ring-[#A78BFA]/25">
-            QED {molecule.qed.toFixed(3)}
+          <span className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums ring-1 ${primaryBadge.cls}`}>
+            {primaryBadge.label}
           </span>
         </div>
 
@@ -81,37 +140,21 @@ export default function MoleculeCard({
         </div>
 
         <div className="grid grid-cols-2 gap-x-5 gap-y-3">
-          <div>
-            <div className="text-[13px] text-[#94A3B8]">SA Score</div>
-            <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#22D3EE]">
-              {molecule.saScore.toFixed(2)}
+          {metrics.map((m) => (
+            <div key={m.label}>
+              <div className="text-[13px] text-[#94A3B8]">{m.label}</div>
+              <div className={`mt-0.5 font-mono text-base font-semibold tabular-nums ${m.cls}`}>
+                {m.val}
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="text-[13px] text-[#94A3B8]">Mol Weight</div>
-            <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#60A5FA]">
-              {molecule.mw.toFixed(1)} Da
-            </div>
-          </div>
-          <div>
-            <div className="text-[13px] text-[#94A3B8]">LogP</div>
-            <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#F59E0B]">
-              {molecule.logp.toFixed(2)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[13px] text-[#94A3B8]">Non-Toxicity</div>
-            <div className={`mt-0.5 font-mono text-base font-semibold tabular-nums ${toxColor}`}>
-              {nonToxPct}%
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* Dual QED & Non-Tox Visual Bar */}
+        {/* Domain Score & Non-Tox Visual Bar */}
         <div className="grid grid-cols-2 gap-3 pt-0.5">
           <div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#17202B]">
-              <div className="h-full bg-[#A78BFA]" style={{ width: `${Math.min(100, molecule.qed * 100)}%` }} />
+              <div className={`h-full ${barLeftCls}`} style={{ width: `${barLeftPct}%` }} />
             </div>
           </div>
           <div>
@@ -121,16 +164,21 @@ export default function MoleculeCard({
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-400/15 pt-3 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-400/15 pt-3 text-[13px]">
           {alerts === 0 ? (
             <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
               <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-              0 PAINS/Brenk alerts
+              0 safety flags
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[#FB7185]">
+            <span
+              className="inline-flex items-center gap-1.5 text-[#FB7185]"
+              title={molecule.safetyFlags?.join(", ") || `${alerts} alerts`}
+            >
               <AlertTriangle className="h-4 w-4" />
-              {alerts} safety alerts
+              {molecule.safetyFlags && molecule.safetyFlags.length > 0
+                ? molecule.safetyFlags.slice(0, 2).join(" · ")
+                : `${alerts} safety alerts`}
             </span>
           )}
           {molecule.promptFit !== undefined && (

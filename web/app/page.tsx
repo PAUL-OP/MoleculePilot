@@ -20,7 +20,7 @@ import MoleculeCard from "@/components/MoleculeCard";
 import ScrollAtomExplosion from "@/components/ScrollAtomExplosion";
 import SpotlightCard from "@/components/SpotlightCard";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
-import { generateOnDevice } from "@/lib/onnxEngine";
+import { DOMAIN_MODELS, generateOnDevice, type DomainMode } from "@/lib/onnxEngine";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 
 const PRESETS = [
@@ -68,6 +68,7 @@ const STEPS = [
 
 export default function HomePage() {
   const [prompt, setPrompt] = useState(PRESETS[1].prompt);
+  const [domain, setDomain] = useState<DomainMode>("drug");
   const [activeMol, setActiveMol] = useState<MoleculeEntry>(CURATED_MOLECULES[0]);
   const [candidates, setCandidates] = useState<(MoleculeEntry & { promptFit?: number })[]>(
     CURATED_MOLECULES.slice(0, 6).map((m) => ({ ...m, promptFit: 0.94 }))
@@ -108,12 +109,12 @@ export default function HomePage() {
       // 1. Primary path: 100% On-Device ONNX Runtime Web + RDKit.js WASM
       let onnxError = "";
       try {
-        const localRes = await generateOnDevice(prompt);
+        const localRes = await generateOnDevice(prompt, domain);
         setCandidates(localRes.candidates);
         setActiveMol(localRes.candidates[0]);
         setFeedback({
           type: "success",
-          text: `Generated ${localRes.candidates.length} RDKit-validated molecules on your device (ONNX + RDKit.js WASM) in ${localRes.elapsedMs} ms.`,
+          text: `Generated ${localRes.candidates.length} ${DOMAIN_MODELS[domain].label} molecules on-device (ONNX + RDKit.js) in ${localRes.elapsedMs} ms.`,
         });
         return;
       } catch (e) {
@@ -459,6 +460,37 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Domain Mode Selector */}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="pr-1 font-mono text-[12px] uppercase tracking-wider text-[#94A3B8]">
+              Domain:
+            </span>
+            {(Object.keys(DOMAIN_MODELS) as DomainMode[]).map((d) => {
+              const active = domain === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setDomain(d);
+                    setPrompt(DOMAIN_MODELS[d].samplePrompt);
+                  }}
+                  className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition ${
+                    active
+                      ? "bg-[#10B981]/15 text-[#10B981] ring-1 ring-[#10B981]/45"
+                      : "bg-[#17202B] text-[#94A3B8] ring-1 ring-slate-400/15 hover:text-[#F1F5F9]"
+                  }`}
+                >
+                  {DOMAIN_MODELS[d].label}
+                </button>
+              );
+            })}
+            <span className="ml-auto hidden font-mono text-[12px] text-[#22D3EE] md:inline">
+              {DOMAIN_MODELS[domain].badge}
+            </span>
           </div>
 
           <div className="lab-subsurface flex flex-col gap-3 p-3.5 sm:flex-row">

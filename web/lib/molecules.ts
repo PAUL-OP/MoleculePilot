@@ -31,6 +31,10 @@ export interface MoleculeEntry {
   boilingPointC: number;
   meltingPointC: number;
   tags: string[];
+  safetyFlags?: string[];
+  domain?: string;
+  aromaticRings?: number;
+  fractionCsp3?: number;
 }
 
 export const BENCHMARK_SUMMARY = [

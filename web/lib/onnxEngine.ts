@@ -2,6 +2,38 @@
 
 import type { MoleculeEntry } from "@/lib/molecules";
 
+export type DomainMode = "drug" | "green_solvent" | "organic_dye" | "fragrance";
+
+export const DOMAIN_MODELS: Record<
+  DomainMode,
+  { stem: string; label: string; badge: string; samplePrompt: string }
+> = {
+  drug: {
+    stem: "model_c",
+    label: "Drug-Like (Model C)",
+    badge: "QED + Diversity RL",
+    samplePrompt: "Design a pyridine sulfonamide lead with high QED, safe no alerts, easy to synthesize",
+  },
+  green_solvent: {
+    stem: "model_solvent",
+    label: "Green Solvent",
+    badge: "Low MW · Low LogP · Halogen-Free",
+    samplePrompt: "Design a small halogen-free water-soluble green solvent with low LogP",
+  },
+  organic_dye: {
+    stem: "model_dye",
+    label: "Organic Dye / Material",
+    badge: "Planar · Conjugated · Aromatic",
+    samplePrompt: "Design a planar conjugated aromatic molecule with pyridine or thiophene",
+  },
+  fragrance: {
+    stem: "model_fragrance",
+    label: "Fragrance / Volatile",
+    badge: "Low MW · Low TPSA · Aroma Motif",
+    samplePrompt: "Design a small volatile fragrance ester or ketone with low TPSA",
+  },
+};
+
 interface ModelMeta {
   model_stem: string;
   vocab_size: number;
@@ -31,6 +63,7 @@ interface RDKitModule {
 interface OnDeviceResult {
   candidates: (MoleculeEntry & { promptFit: number })[];
   engine: "onnx_rdkit_wasm";
+  domain: DomainMode;
   elapsedMs: number;
 }
 
@@ -46,6 +79,9 @@ const MOTIF_SMARTS: Record<string, { smarts: string; seed?: string }> = {
   piperidine: { smarts: "C1CCNCC1" },
   sulfonamide: { smarts: "S(=O)(=O)N" },
   amide: { smarts: "C(=O)N" },
+  ester: { smarts: "[CX3](=O)[OX2][#6]" },
+  ether: { smarts: "[#6][OX2][#6]" },
+  aldehyde: { smarts: "[CX3H1](=O)[#6]" },
   hydroxyl: { smarts: "[OX2H]" },
   hydroxy: { smarts: "[OX2H]" },
   alcohol: { smarts: "[OX2H]" },
@@ -59,10 +95,19 @@ const MOTIF_SMARTS: Record<string, { smarts: string; seed?: string }> = {
   aspirin: { smarts: "O=C(O)c1ccccc1OC(C)=O", seed: "O=C(O)c1ccccc1" },
 };
 
+// Defensive-only SMARTS flags used strictly to warn/reject risky or persistent motifs
+const DEFENSIVE_SMARTS: Record<string, string> = {
+  acyl_halide: "[CX3](=[OX1])[F,Cl,Br,I]",
+  peroxide: "[OX2][OX2]",
+  azide: "[NX1]~[NX2]~[NX2-]",
+  nitro: "[$([NX3](=O)=O),$([NX3+](=O)[O-])]",
+  michael_acceptor: "[CX3]=[CX3][CX3]=[OX1]",
+};
+
 const SMILES_REGEX = /Cl|Br|\[[^\]]+\]|%[0-9]{2}|./g;
 
-let cachedMeta: ModelMeta | null = null;
-let cachedSession: import("onnxruntime-web").InferenceSession | null = null;
+const metaCache = new Map<DomainMode, ModelMeta>();
+const sessionCache = new Map<DomainMode, import("onnxruntime-web").InferenceSession>();
 let cachedRDKit: RDKitModule | null = null;
 
 async function loadRDKit(): Promise<RDKitModule> {
@@ -92,11 +137,12 @@ async function loadRDKit(): Promise<RDKitModule> {
   return cachedRDKit;
 }
 
-async function loadOnnx(): Promise<{
+async function loadOnnx(domain: DomainMode): Promise<{
   session: import("onnxruntime-web").InferenceSession;
   meta: ModelMeta;
   ort: typeof import("onnxruntime-web");
 }> {
+  const stem = DOMAIN_MODELS[domain].stem;
   const ort = await import("onnxruntime-web");
   ort.env.wasm.numThreads = 1;
   const ortVersion = (ort.env as unknown as { versions?: { web?: string } }).versions?.web;
@@ -104,21 +150,25 @@ async function loadOnnx(): Promise<{
     ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`;
   }
 
-  if (!cachedMeta) {
-    const metaRes = await fetch("/models/model_c_meta.json");
+  let meta = metaCache.get(domain);
+  if (!meta) {
+    const metaRes = await fetch(`/models/${stem}_meta.json`);
     if (!metaRes.ok) {
-      throw new Error("ONNX metadata not found at /models/model_c_meta.json");
+      throw new Error(`ONNX metadata not found at /models/${stem}_meta.json`);
     }
-    cachedMeta = (await metaRes.json()) as ModelMeta;
+    meta = (await metaRes.json()) as ModelMeta;
+    metaCache.set(domain, meta);
   }
 
-  if (!cachedSession) {
-    cachedSession = await ort.InferenceSession.create("/models/model_c.onnx", {
+  let session = sessionCache.get(domain);
+  if (!session) {
+    session = await ort.InferenceSession.create(`/models/${stem}.onnx`, {
       executionProviders: ["wasm"],
     });
+    sessionCache.set(domain, session);
   }
 
-  return { session: cachedSession, meta: cachedMeta, ort };
+  return { session, meta, ort };
 }
 
 function sampleFromLogits(
@@ -170,12 +220,13 @@ function decodeTokens(ids: number[], meta: ModelMeta): string {
 }
 
 async function sampleBatch(
+  domain: DomainMode,
   batchSize: number,
   temperature: number,
   prefixIds: number[],
   maxLen: number
 ): Promise<string[]> {
-  const { session, meta, ort } = await loadOnnx();
+  const { session, meta, ort } = await loadOnnx(domain);
   const numLayers = meta.num_layers;
   const hiddenDim = meta.hidden_dim;
   const vocabSize = meta.vocab_size;
@@ -196,7 +247,6 @@ async function sampleBatch(
   let curIds = new Array<number>(batchSize).fill(meta.start_id);
   let logits = await stepToken(curIds);
 
-  // Feed optional scaffold prefix tokens
   for (const pid of prefixIds) {
     for (let b = 0; b < batchSize; b++) seqs[b].push(pid);
     curIds = new Array<number>(batchSize).fill(pid);
@@ -267,17 +317,47 @@ function parsePromptConstraints(prompt: string) {
   };
 }
 
-export async function generateOnDevice(prompt: string): Promise<OnDeviceResult> {
+const qmolCache = new Map<string, RDKitMol>();
+
+function getCachedQmol(rdkit: RDKitModule, smarts: string): RDKitMol | null {
+  const existing = qmolCache.get(smarts);
+  if (existing) return existing;
+  const created = rdkit.get_qmol(smarts);
+  if (created) qmolCache.set(smarts, created);
+  return created;
+}
+
+function runDefensiveSafetyScreen(
+  rdkit: RDKitModule,
+  mol: RDKitMol,
+  canonSmiles: string,
+  logp: number
+): string[] {
+  const flags: string[] = [];
+  for (const [name, smarts] of Object.entries(DEFENSIVE_SMARTS)) {
+    const qmol = getCachedQmol(rdkit, smarts);
+    if (qmol) {
+      const m = mol.get_substruct_match(qmol);
+      if (m && m !== "{}") flags.push(name);
+    }
+  }
+  const halogens = (canonSmiles.match(/Cl|Br|F|I/g) || []).length;
+  if (halogens >= 3) flags.push("high_halogen_persistence");
+  if (logp > 4.0) flags.push("high_logp_bioaccumulation");
+  return flags;
+}
+
+export async function generateOnDevice(
+  prompt: string,
+  domain: DomainMode = "drug"
+): Promise<OnDeviceResult> {
   const t0 = performance.now();
-  const [{ meta }, rdkit] = await Promise.all([loadOnnx(), loadRDKit()]);
+  const [{ meta }, rdkit] = await Promise.all([loadOnnx(domain), loadRDKit()]);
   const spec = parsePromptConstraints(prompt);
   const prefixIds = spec.seedSmiles ? encodePrefix(spec.seedSmiles, meta) : [];
 
-  // Run batches sequentially (onnxruntime-web WASM does not allow concurrent session.run() on one session)
-  const batchA = await sampleBatch(20, 0.85, prefixIds, 72);
-  const batchB = await sampleBatch(20, 1.05, [], 72);
-
-  const rawSmiles = [...batchA, ...batchB];
+  // Single fast batch (24 molecules, maxLen 56) cuts ONNX WASM calls by >60%
+  const rawSmiles = await sampleBatch(domain, 24, 0.95, prefixIds, 56);
   const seen = new Set<string>();
   const scored: { mol: MoleculeEntry; fit: number }[] = [];
 
@@ -304,47 +384,71 @@ export async function generateOnDevice(prompt: string): Promise<OnDeviceResult> 
       continue;
     }
 
-    const qed = Number((desc.qed ?? 0.6).toFixed(4));
+    const qed = Number((desc.qed ?? desc.QED ?? 0.6).toFixed(4));
     const mw = Number((desc.exactmw ?? desc.amw ?? 250).toFixed(2));
     const logp = Number((desc.CrippenClogP ?? 2.0).toFixed(2));
     const tpsa = Number((desc.tpsa ?? 55).toFixed(1));
     const hbd = Math.round(desc.NumHBD ?? 1);
     const hba = Math.round(desc.NumHBA ?? 3);
     const rings = desc.NumRings ?? 2;
+    const aromRings = desc.NumAromaticRings ?? 0;
+    const fsp3 = desc.FractionCSP3 ?? 0.3;
     const saScore = Number(Math.max(1.2, Math.min(6.0, 1.5 + rings * 0.25 + (mw / 300) * 0.8)).toFixed(3));
 
-    const matchedTags: string[] = [];
-    let fitScore = spec.wantsLowQed ? (1 - qed) * 1.4 : qed * 0.8;
+    const safetyFlags = runDefensiveSafetyScreen(rdkit, mol, canon, logp);
+    const halogens = (canon.match(/Cl|Br|F|I/g) || []).length;
 
+    // Domain-specific base score
+    let fitScore = 0;
+    if (domain === "green_solvent") {
+      fitScore =
+        (mw <= 220 ? 0.55 : Math.max(0, 0.55 - (mw - 220) / 220)) +
+        (logp <= 1.2 ? 0.55 : Math.max(0, 0.55 - (logp - 1.2) / 3)) +
+        (halogens === 0 ? 0.4 : -0.35);
+    } else if (domain === "organic_dye") {
+      fitScore = Math.min(0.8, aromRings * 0.26) + Math.max(0, 1 - fsp3) * 0.65;
+    } else if (domain === "fragrance") {
+      fitScore =
+        (mw <= 220 ? 0.55 : Math.max(0, 0.55 - (mw - 220) / 220)) +
+        (tpsa <= 45 ? 0.45 : Math.max(0, 0.45 - (tpsa - 45) / 70)) +
+        (hbd <= 1 ? 0.25 : -0.2);
+    } else {
+      fitScore = spec.wantsLowQed ? (1 - qed) * 1.4 : qed * 0.8;
+    }
+
+    const matchedTags: string[] = [];
     for (const m of spec.motifs) {
-      const qmol = rdkit.get_qmol(m.smarts);
+      const qmol = getCachedQmol(rdkit, m.smarts);
       if (qmol) {
         const match = mol.get_substruct_match(qmol);
-        qmol.delete();
         if (match && match !== "{}") {
-          fitScore += 0.55;
+          fitScore += 0.5;
           matchedTags.push(m.name);
         } else {
-          fitScore -= 0.4;
+          fitScore -= 0.35;
         }
       }
     }
 
-    if (spec.mwMin !== null) fitScore += mw >= spec.mwMin ? 0.35 : -0.35;
-    if (spec.mwMax !== null) fitScore += mw <= spec.mwMax ? 0.35 : -0.35;
-    if (spec.lpMin !== null) fitScore += logp >= spec.lpMin ? 0.3 : -0.3;
-    if (spec.lpMax !== null) fitScore += logp <= spec.lpMax ? 0.3 : -0.3;
-    if (spec.wantsCns) fitScore += tpsa <= 90 && mw <= 400 ? 0.25 : -0.2;
+    if (spec.mwMin !== null) fitScore += mw >= spec.mwMin ? 0.3 : -0.3;
+    if (spec.mwMax !== null) fitScore += mw <= spec.mwMax ? 0.3 : -0.3;
+    if (spec.lpMin !== null) fitScore += logp >= spec.lpMin ? 0.25 : -0.25;
+    if (spec.lpMax !== null) fitScore += logp <= spec.lpMax ? 0.25 : -0.25;
+    if (spec.wantsCns) fitScore += tpsa <= 90 && mw <= 400 ? 0.2 : -0.15;
+    if (safetyFlags.length > 0) fitScore -= 0.2;
 
     mol.delete();
 
     scored.push({
       fit: fitScore,
       mol: {
-        id: `onnx-${scored.length + 1}`,
-        name: `Generated Lead #${scored.length + 1}`,
+        id: `onnx-${domain}-${scored.length + 1}`,
+        name: `${DOMAIN_MODELS[domain].label} #${scored.length + 1}`,
         smiles: canon,
-        model: "Model C · On-Device ONNX",
+        model: `${DOMAIN_MODELS[domain].label} · ONNX`,
+        domain,
+        aromaticRings: aromRings,
+        fractionCsp3: Number(fsp3.toFixed(3)),
         qed,
         saScore,
         mw,
@@ -352,13 +456,14 @@ export async function generateOnDevice(prompt: string): Promise<OnDeviceResult> 
         tpsa,
         hbd,
         hba,
-        nonToxProb: Number(Math.max(0.45, Math.min(0.88, 0.78 - Math.max(0, logp - 2.5) * 0.08)).toFixed(2)),
-        painsAlerts: 0,
+        nonToxProb: Number(Math.max(0.45, Math.min(0.88, 0.78 - Math.max(0, logp - 2.5) * 0.08 - safetyFlags.length * 0.06)).toFixed(2)),
+        painsAlerts: safetyFlags.length,
         brenkAlerts: 0,
+        safetyFlags,
         solubilityLogS: Number((0.16 - 0.63 * logp - 0.0062 * mw).toFixed(2)),
         boilingPointC: Number((140 + 0.72 * mw + 18 * hbd).toFixed(1)),
         meltingPointC: Number((45 + 0.28 * mw + 12 * hbd).toFixed(1)),
-        tags: matchedTags.length > 0 ? matchedTags : ["on-device", "rdkit-valid"],
+        tags: matchedTags.length > 0 ? matchedTags : [domain, "on-device"],
       },
     });
   }
@@ -374,14 +479,15 @@ export async function generateOnDevice(prompt: string): Promise<OnDeviceResult> 
 
   const candidates = scored.slice(0, 6).map((item, idx) => ({
     ...item.mol,
-    id: `onnx-${idx + 1}`,
-    name: `Generated Lead #${idx + 1}`,
+    id: `onnx-${domain}-${idx + 1}`,
+    name: `${DOMAIN_MODELS[domain].label} #${idx + 1}`,
     promptFit: Number((0.55 + ((item.fit - minFit) / span) * 0.44).toFixed(4)),
   }));
 
   return {
     candidates,
     engine: "onnx_rdkit_wasm",
+    domain,
     elapsedMs: Math.round(performance.now() - t0),
   };
 }
