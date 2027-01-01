@@ -16,8 +16,8 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
-import InteractiveBohrAtom from "@/components/InteractiveBohrAtom";
 import MoleculeCard from "@/components/MoleculeCard";
+import ScrollAtomExplosion from "@/components/ScrollAtomExplosion";
 import SpotlightCard from "@/components/SpotlightCard";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
@@ -82,14 +82,6 @@ export default function HomePage() {
 
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
-      gsap.from(".gsap-hero-stagger", {
-        y: 20,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.08,
-        ease: "power3.out",
-      });
-
       gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((el) => {
         gsap.from(el, {
           y: 24,
@@ -208,52 +200,8 @@ export default function HomePage() {
 
   return (
     <div ref={pageRootRef} className="w-full space-y-16 pb-16">
-      {/* 1. Asymmetric 7/5 Editorial Hero with Fine Scientific Grid */}
-      <section className="lab-canvas-grid relative overflow-hidden rounded-xl border border-slate-400/15 bg-[#0D131A] px-6 py-10 sm:px-10 lg:py-14">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#10B981]/10 blur-3xl"
-        />
-        <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="gsap-hero-stagger inline-flex items-center gap-2.5 font-mono text-[13px] uppercase tracking-widest text-[#22D3EE]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-              MOSES 100k · REINFORCE Diversity RL · RDKit
-            </div>
-
-            <h1 className="gsap-hero-stagger font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F1F5F9] sm:text-5xl xl:text-[60px]">
-              Design. Explore.
-              <span className="block text-[#10B981]">Discover.</span>
-            </h1>
-
-            <p className="gsap-hero-stagger max-w-2xl text-base leading-relaxed text-[#94A3B8] sm:text-lg">
-              Computational molecular discovery powered by a trained SMILES GRU generator,
-              diversity-aware reinforcement learning, and real-time 3D conformer inspection.
-            </p>
-
-            <div className="gsap-hero-stagger flex flex-wrap items-center gap-3.5 pt-2">
-              <a
-                href="#prompt-designer"
-                className="lab-btn-primary inline-flex items-center gap-2.5 px-7 py-3 text-[15px]"
-              >
-                Start Designing
-                <ArrowRight className="h-5 w-5" />
-              </a>
-              <Link
-                href={`/inspector?smiles=${encodeURIComponent(activeMol.smiles)}`}
-                className="lab-btn-secondary inline-flex items-center gap-2.5 px-6 py-3 text-[15px]"
-              >
-                <Cpu className="h-5 w-5 text-[#22D3EE]" />
-                Inspect in 3D
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative flex items-center justify-center lg:col-span-5">
-            <InteractiveBohrAtom />
-          </div>
-        </div>
-      </section>
+      {/* 1. Scroll-Driven Atom Zoom & Explosion Hero */}
+      <ScrollAtomExplosion activeSmiles={activeMol.smiles} />
 
       {/* 2. Asymmetric 4/8 Workbench Band: Unboxed Editorial Metrics + 3D Viewer */}
       <section ref={viewerSectionRef} className="gsap-reveal grid items-start gap-8 lg:grid-cols-12">
