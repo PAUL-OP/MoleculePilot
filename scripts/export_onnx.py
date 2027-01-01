@@ -68,6 +68,7 @@ def export_model(
         },
         opset_version=17,
         do_constant_folding=True,
+        dynamo=False,
     )
 
     meta = {
