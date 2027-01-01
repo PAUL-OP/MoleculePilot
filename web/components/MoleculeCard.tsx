@@ -90,6 +90,14 @@ export default function MoleculeCard({
 
   const alerts = (molecule.painsAlerts ?? 0) + (molecule.brenkAlerts ?? 0);
   const nonToxPct = Math.round((molecule.nonToxProb ?? 0.65) * 100);
+  const mw = Number.isFinite(molecule.mw) ? molecule.mw : null;
+  const logp = Number.isFinite(molecule.logp) ? molecule.logp : null;
+  const tpsa = Number.isFinite(molecule.tpsa) ? molecule.tpsa : null;
+  const qed = Number.isFinite(molecule.qed) ? molecule.qed : null;
+  const saScore = Number.isFinite(molecule.saScore) ? molecule.saScore : null;
+  const solubilityLogS = Number.isFinite(molecule.solubilityLogS) ? molecule.solubilityLogS : null;
+  const boilingPointC = Number.isFinite(molecule.boilingPointC) ? molecule.boilingPointC : null;
+  const meltingPointC = Number.isFinite(molecule.meltingPointC) ? molecule.meltingPointC : null;
   const toxColor =
     nonToxPct >= 70 ? "text-[#10B981]" : nonToxPct >= 55 ? "text-[#F59E0B]" : "text-[#FB7185]";
 
@@ -102,7 +110,7 @@ export default function MoleculeCard({
   const primaryBadge =
     domain === "green_solvent"
       ? {
-          label: `logS ${molecule.solubilityLogS.toFixed(2)}`,
+          label: `logS ${solubilityLogS !== null ? solubilityLogS.toFixed(2) : "—"}`,
           cls: "bg-[#2DD4BF]/15 text-[#2DD4BF] ring-[#2DD4BF]/25",
         }
       : domain === "organic_dye"
@@ -112,11 +120,11 @@ export default function MoleculeCard({
           }
         : domain === "fragrance"
           ? {
-              label: `TPSA ${molecule.tpsa.toFixed(0)} Å²`,
+              label: `TPSA ${tpsa !== null ? `${tpsa.toFixed(0)} Å²` : "—"}`,
               cls: "bg-[#FBBF24]/15 text-[#FBBF24] ring-[#FBBF24]/25",
             }
           : {
-              label: `QED ${molecule.qed.toFixed(3)}`,
+              label: `QED ${qed !== null ? qed.toFixed(3) : "—"}`,
               cls: "bg-[#A78BFA]/15 text-[#A78BFA] ring-[#A78BFA]/30",
             };
 
@@ -129,35 +137,41 @@ export default function MoleculeCard({
             val: planarityPct !== null ? `${planarityPct}%` : "—",
             cls: "text-[#22D3EE]",
           },
-          { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
-          { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#10B981]" },
+          { label: "Mol Weight", val: mw !== null ? `${mw.toFixed(1)} Da` : "—", cls: "text-[#60A5FA]" },
+          { label: "SA Score", val: saScore !== null ? saScore.toFixed(2) : "—", cls: "text-[#10B981]" },
         ]
       : domain === "fragrance"
         ? [
-            { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
-            { label: "Est. BP", val: `${molecule.boilingPointC.toFixed(0)} °C`, cls: "text-[#F59E0B]" },
-            { label: "HBD", val: `${molecule.hbd}`, cls: "text-[#22D3EE]" },
+            { label: "Mol Weight", val: mw !== null ? `${mw.toFixed(1)} Da` : "—", cls: "text-[#60A5FA]" },
+            { label: "Est. BP", val: boilingPointC !== null ? `${boilingPointC.toFixed(0)} °C` : "—", cls: "text-[#F59E0B]" },
+            { label: "HBD", val: molecule.hbd !== undefined ? `${molecule.hbd}` : "—", cls: "text-[#22D3EE]" },
           ]
         : domain === "green_solvent"
           ? [
-              { label: "LogP", val: molecule.logp.toFixed(2), cls: "text-[#F59E0B]" },
-              { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
-              { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#22D3EE]" },
+              { label: "LogP", val: logp !== null ? logp.toFixed(2) : "—", cls: "text-[#F59E0B]" },
+              { label: "Mol Weight", val: mw !== null ? `${mw.toFixed(1)} Da` : "—", cls: "text-[#60A5FA]" },
+              { label: "SA Score", val: saScore !== null ? saScore.toFixed(2) : "—", cls: "text-[#22D3EE]" },
             ]
           : [
-              { label: "SA Score", val: molecule.saScore.toFixed(2), cls: "text-[#22D3EE]" },
-              { label: "Mol Weight", val: `${molecule.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
-              { label: "LogP", val: molecule.logp.toFixed(2), cls: "text-[#F59E0B]" },
+              { label: "SA Score", val: saScore !== null ? saScore.toFixed(2) : "—", cls: "text-[#22D3EE]" },
+              { label: "Mol Weight", val: mw !== null ? `${mw.toFixed(1)} Da` : "—", cls: "text-[#60A5FA]" },
+              { label: "LogP", val: logp !== null ? logp.toFixed(2) : "—", cls: "text-[#F59E0B]" },
             ];
 
   const primaryBarPct =
     domain === "organic_dye"
       ? Math.max(0, Math.min(100, planarityPct ?? 0))
       : domain === "fragrance"
-        ? Math.max(0, Math.min(100, (1 - molecule.tpsa / 100) * 100))
+        ? tpsa !== null
+          ? Math.max(0, Math.min(100, (1 - tpsa / 100) * 100))
+          : 0
         : domain === "green_solvent"
-          ? Math.max(0, Math.min(100, (1 - Math.max(0, molecule.logp + 1) / 5) * 100))
-          : Math.max(0, Math.min(100, molecule.qed * 100));
+          ? logp !== null
+            ? Math.max(0, Math.min(100, (1 - Math.max(0, logp + 1) / 5) * 100))
+            : 0
+          : qed !== null
+            ? Math.max(0, Math.min(100, qed * 100))
+            : 0;
 
   const primaryBarMeta =
     domain === "organic_dye"
@@ -171,35 +185,41 @@ export default function MoleculeCard({
       : domain === "fragrance"
         ? {
             label: "Low-TPSA Score",
-            valueText: `${Math.round(primaryBarPct)}%`,
+            valueText: tpsa !== null ? `${Math.round(primaryBarPct)}%` : "N/A",
             colorNote: "Amber · warmth, aroma & volatility cue",
             tooltip:
-              `Low-TPSA score from TPSA = ${molecule.tpsa.toFixed(1)} Å². Amber evokes warmth, aroma, and volatility. A fuller bar indicates lower polar surface area; low TPSA is not a direct measurement of volatility.`,
+              `Low-TPSA score from TPSA = ${tpsa !== null ? `${tpsa.toFixed(1)} Å²` : "N/A"}. Amber evokes warmth, aroma, and volatility. A fuller bar indicates lower polar surface area; low TPSA is not a direct measurement of volatility.`,
           }
         : domain === "green_solvent"
           ? {
               label: "Low-LogP Score",
-              valueText: `${Math.round(primaryBarPct)}%`,
+              valueText: logp !== null ? `${Math.round(primaryBarPct)}%` : "N/A",
               colorNote: "Teal · environmental & sustainability cue",
               tooltip:
-                `Low-LogP score from LogP = ${molecule.logp.toFixed(2)}. Teal reflects environmental and sustainability association. A fuller bar indicates lower lipophilicity (greater polarity), which does not independently establish solvent quality.`,
+                `Low-LogP score from LogP = ${logp !== null ? logp.toFixed(2) : "N/A"}. Teal reflects environmental and sustainability association. A fuller bar indicates lower lipophilicity (greater polarity), which does not independently establish solvent quality.`,
             }
           : {
               label: "QED Index",
-              valueText: `${Math.round(primaryBarPct)}%`,
+              valueText: qed !== null ? `${Math.round(primaryBarPct)}%` : "N/A",
               colorNote: "Electric violet · computational drug-likeness",
               tooltip:
-                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). Electric violet denotes scientific, computational drug-likeness scoring. A fuller bar reflects stronger physicochemical balance—not clinical efficacy.`,
+                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${qed !== null ? qed.toFixed(3) : "N/A"}). Electric violet denotes scientific, computational drug-likeness scoring. A fuller bar reflects stronger physicochemical balance—not clinical efficacy.`,
             };
 
   // Additional descriptors revealed on demand
   const extraDescriptors = [
-    { label: "TPSA", val: `${molecule.tpsa.toFixed(1)} Å²` },
-    { label: "HBD / HBA", val: `${molecule.hbd} / ${molecule.hba}` },
-    { label: "Solubility (logS)", val: molecule.solubilityLogS.toFixed(2) },
-    { label: "BP / MP", val: `${molecule.boilingPointC}° / ${molecule.meltingPointC}°C` },
+    { label: "TPSA", val: tpsa !== null ? `${tpsa.toFixed(1)} Å²` : "—" },
+    { label: "HBD / HBA", val: `${molecule.hbd ?? "—"} / ${molecule.hba ?? "—"}` },
+    { label: "Solubility (logS)", val: solubilityLogS !== null ? solubilityLogS.toFixed(2) : "—" },
+    {
+      label: "BP / MP",
+      val:
+        boilingPointC !== null || meltingPointC !== null
+          ? `${boilingPointC ?? "—"}° / ${meltingPointC ?? "—"}°C`
+          : "—",
+    },
     ...(domain !== "drug"
-      ? [{ label: "QED (ref)", val: molecule.qed.toFixed(3) }]
+      ? [{ label: "QED (ref)", val: qed !== null ? qed.toFixed(3) : "—" }]
       : []),
     ...(molecule.aromaticRings !== undefined
       ? [{ label: "Aromatic Rings", val: String(molecule.aromaticRings) }]
@@ -207,7 +227,7 @@ export default function MoleculeCard({
     ...(planarityPct !== null
       ? [{ label: "Planarity (sp²)", val: `${planarityPct}%` }]
       : []),
-    { label: "PAINS / Brenk", val: `${molecule.painsAlerts} / ${molecule.brenkAlerts}` },
+    { label: "PAINS / Brenk", val: `${molecule.painsAlerts ?? 0} / ${molecule.brenkAlerts ?? 0}` },
   ];
 
   const persistSelection = () => {

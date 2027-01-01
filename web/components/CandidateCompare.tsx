@@ -21,21 +21,29 @@ interface CompareMetricRow {
   value: (m: MoleculeEntry) => number | null;
 }
 
+function fmt(v: number | undefined | null, digits: number): string {
+  return typeof v === "number" && Number.isFinite(v) ? v.toFixed(digits) : "—";
+}
+
 function getMetricsForDomain(domain: DomainMode): CompareMetricRow[] {
   const commonSafety: CompareMetricRow[] = [
     {
       label: "ClinTox Non-Tox",
       source: "Predicted",
       better: "higher",
-      format: (m) => `${Math.round(m.nonToxProb * 100)}%`,
-      value: (m) => m.nonToxProb,
+      format: (m) =>
+        typeof m.nonToxProb === "number" && Number.isFinite(m.nonToxProb)
+          ? `${Math.round(m.nonToxProb * 100)}%`
+          : "—",
+      value: (m) =>
+        typeof m.nonToxProb === "number" && Number.isFinite(m.nonToxProb) ? m.nonToxProb : null,
     },
     {
       label: "PAINS / Brenk Alerts",
       source: "Calculated",
       better: "lower",
-      format: (m) => `${m.painsAlerts + m.brenkAlerts}`,
-      value: (m) => m.painsAlerts + m.brenkAlerts,
+      format: (m) => `${(m.painsAlerts ?? 0) + (m.brenkAlerts ?? 0)}`,
+      value: (m) => (m.painsAlerts ?? 0) + (m.brenkAlerts ?? 0),
     },
   ];
 
@@ -169,50 +177,53 @@ function getMetricsForDomain(domain: DomainMode): CompareMetricRow[] {
       label: "QED Score",
       source: "Calculated",
       better: "higher",
-      format: (m) => m.qed.toFixed(3),
-      value: (m) => m.qed,
+      format: (m) => fmt(m.qed, 3),
+      value: (m) => (typeof m.qed === "number" && Number.isFinite(m.qed) ? m.qed : null),
     },
     {
       label: "SA Score",
       source: "Calculated",
       better: "lower",
-      format: (m) => m.saScore.toFixed(2),
-      value: (m) => m.saScore,
+      format: (m) => fmt(m.saScore, 2),
+      value: (m) => (typeof m.saScore === "number" && Number.isFinite(m.saScore) ? m.saScore : null),
     },
     {
       label: "Mol Weight (Da)",
       source: "Calculated",
       better: "none",
-      format: (m) => m.mw.toFixed(1),
-      value: (m) => m.mw,
+      format: (m) => fmt(m.mw, 1),
+      value: (m) => (typeof m.mw === "number" && Number.isFinite(m.mw) ? m.mw : null),
     },
     {
       label: "LogP",
       source: "Calculated",
       better: "none",
-      format: (m) => m.logp.toFixed(2),
-      value: (m) => m.logp,
+      format: (m) => fmt(m.logp, 2),
+      value: (m) => (typeof m.logp === "number" && Number.isFinite(m.logp) ? m.logp : null),
     },
     {
       label: "TPSA (Å²)",
       source: "Calculated",
       better: "none",
-      format: (m) => m.tpsa.toFixed(1),
-      value: (m) => m.tpsa,
+      format: (m) => fmt(m.tpsa, 1),
+      value: (m) => (typeof m.tpsa === "number" && Number.isFinite(m.tpsa) ? m.tpsa : null),
     },
     {
       label: "HBD / HBA",
       source: "Calculated",
       better: "none",
-      format: (m) => `${m.hbd} / ${m.hba}`,
+      format: (m) => `${m.hbd ?? "—"} / ${m.hba ?? "—"}`,
       value: () => null,
     },
     {
       label: "Solubility (logS)",
       source: "Predicted",
       better: "higher",
-      format: (m) => m.solubilityLogS.toFixed(2),
-      value: (m) => m.solubilityLogS,
+      format: (m) => fmt(m.solubilityLogS, 2),
+      value: (m) =>
+        typeof m.solubilityLogS === "number" && Number.isFinite(m.solubilityLogS)
+          ? m.solubilityLogS
+          : null,
     },
     ...commonSafety,
   ];
