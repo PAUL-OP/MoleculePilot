@@ -296,10 +296,10 @@ export default function ScrollAtomExplosion({ activeSmiles }: ScrollAtomExplosio
   return (
     <section
       ref={trackRef}
-      className="relative h-[200vh] w-full"
+      className="relative -mx-5 -mt-6 h-[200vh] w-[calc(100%+2.5rem)] lg:-mx-10 lg:w-[calc(100%+5rem)]"
       aria-label="MoleculePilot interactive atom hero"
     >
-      <div className="sticky top-[76px] flex h-[calc(100vh-76px)] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-400/15 bg-[#060B10]">
+      <div className="sticky top-[76px] flex h-[calc(100vh-76px)] w-full items-center justify-center overflow-hidden border-b border-slate-400/15 bg-[#060B10]">
         <canvas
           ref={canvasRef}
           className="absolute inset-0 h-full w-full"
