@@ -74,50 +74,50 @@ export default function WorkspacePage() {
   };
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-6 pb-12">
       <div className="lab-surface flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#202F3B] text-[#4C9BE8]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#17202B] text-[#60A5FA]">
               <FlaskConical className="h-6 w-6" />
             </div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#E8EEF2] sm:text-[34px]">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#F1F5F9] sm:text-[34px]">
               Candidate Workspace
             </h1>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[15px] text-[#A8B5C0]">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#202F3B] px-3 py-1 font-mono text-[14px] text-[#43C6D9]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[15px] text-[#94A3B8]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#17202B] px-3 py-1 font-mono text-[13px] text-[#22D3EE]">
               <Database className="h-4 w-4" />
               {source}
             </span>
-            <span className="tabular-nums">{filtered.length} candidates available</span>
+            <span className="font-mono text-[14px] tabular-nums">{filtered.length} candidates</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="lab-subsurface flex min-h-[46px] items-center gap-2 px-3.5 py-2">
-            <Search className="h-5 w-5 text-[#A8B5C0]" />
+            <Search className="h-5 w-5 text-[#94A3B8]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name or SMILES..."
               aria-label="Search candidates by name or SMILES"
-              className="w-48 bg-transparent text-[15px] text-[#E8EEF2] placeholder:text-[#A8B5C0]/60 focus:outline-none sm:w-56"
+              className="w-48 bg-transparent text-[15px] text-[#F1F5F9] placeholder:text-[#94A3B8]/60 focus:outline-none sm:w-56"
             />
           </div>
           <div className="lab-subsurface flex min-h-[46px] items-center gap-2.5 px-4 py-2">
-            <Filter className="h-5 w-5 text-[#43C6D9]" />
+            <Filter className="h-5 w-5 text-[#22D3EE]" />
             <select
               value={filterModel}
               onChange={(e) => setFilterModel(e.target.value)}
               aria-label="Filter by model"
-              className="bg-transparent text-[15px] font-medium text-[#E8EEF2] focus:outline-none"
+              className="bg-transparent text-[15px] font-medium text-[#F1F5F9] focus:outline-none"
             >
-              <option value="All" className="bg-[#192630]">All Models</option>
-              <option value="Model C" className="bg-[#192630]">Model C (QED+Div RL)</option>
-              <option value="Model B" className="bg-[#192630]">Model B (QED-Only RL)</option>
-              <option value="Model A" className="bg-[#192630]">Model A (Baseline GRU)</option>
+              <option value="All" className="bg-[#111821]">All Models</option>
+              <option value="Model C" className="bg-[#111821]">Model C (QED+Div RL)</option>
+              <option value="Model B" className="bg-[#111821]">Model B (QED-Only RL)</option>
+              <option value="Model A" className="bg-[#111821]">Model A (Baseline GRU)</option>
             </select>
           </div>
           <button
@@ -135,10 +135,10 @@ export default function WorkspacePage() {
         <div
           role={statusMsg.type === "error" ? "alert" : "status"}
           aria-live="polite"
-          className={`rounded-lg px-4 py-3 text-[15px] ring-1 ring-[#344451] ${
+          className={`rounded-lg px-4 py-3 text-[15px] ring-1 ring-slate-400/15 ${
             statusMsg.type === "error"
-              ? "bg-rose-500/10 text-rose-400"
-              : "bg-[#192630] text-[#35B88A]"
+              ? "bg-[#FB7185]/10 text-[#FB7185]"
+              : "bg-[#10B981]/10 text-[#10B981]"
           }`}
         >
           {statusMsg.text}
@@ -147,8 +147,8 @@ export default function WorkspacePage() {
 
       {filtered.length === 0 ? (
         <div className="lab-surface p-10 text-center">
-          <p className="text-lg font-medium text-[#E8EEF2]">No matching candidates found</p>
-          <p className="mt-1.5 text-[15px] text-[#A8B5C0]">
+          <p className="font-display text-lg font-medium text-[#F1F5F9]">No matching candidates found</p>
+          <p className="mt-1.5 text-[15px] text-[#94A3B8]">
             Clear your search query or switch the model filter to view all molecules.
           </p>
           <button

@@ -10,17 +10,15 @@ import {
   BarChart3,
   Box,
   CheckCircle2,
-  ChevronRight,
   Cpu,
   FlaskConical,
   ShieldCheck,
   Sparkles,
-  Star,
   Wand2,
 } from "lucide-react";
-import MoleculeCard from "@/components/MoleculeCard";
 import InteractiveBohrAtom from "@/components/InteractiveBohrAtom";
-import VantaMolecularBg from "@/components/VantaMolecularBg";
+import MoleculeCard from "@/components/MoleculeCard";
+import SpotlightCard from "@/components/SpotlightCard";
 import VoxelMolecule3D from "@/components/VoxelMolecule3D";
 import { CURATED_MOLECULES, type MoleculeEntry } from "@/lib/molecules";
 
@@ -45,46 +43,25 @@ const PRESETS = [
 
 const STEPS = [
   {
-    num: "1",
+    num: "01",
     title: "Design a Molecule",
-    desc: "Use our AI-powered prompt designer to generate novel drug-like candidates.",
+    desc: "Specify target scaffolds, QED, MW, or LogP bounds in natural language.",
     href: "#prompt-designer",
+    accent: "text-[#10B981]",
   },
   {
-    num: "2",
+    num: "02",
     title: "Explore & Analyze",
-    desc: "View ADMET properties, ClinTox safety scores, and drug-likeness.",
+    desc: "Evaluate ADMET descriptors, SA score, and ClinTox safety probabilities.",
     href: "/workspace",
+    accent: "text-[#22D3EE]",
   },
   {
-    num: "3",
-    title: "Discover Possibilities",
-    desc: "Inspect 3D conformers and save top leads to your research workspace.",
+    num: "03",
+    title: "Inspect in 3D",
+    desc: "Rotate 3D conformers, inspect atom coordinates, and persist top leads.",
     href: "/inspector",
-  },
-];
-
-const FEATURES = [
-  {
-    title: "AI-Powered Generation",
-    desc: "Create molecules with 100k MOSES GRU + REINFORCE diversity RL.",
-    icon: Atom,
-    accent: "text-[#43C6D9] bg-[#43C6D9]/15",
-    href: "#prompt-designer",
-  },
-  {
-    title: "Comprehensive Analysis",
-    desc: "Check QED, SA Score, ClinTox safety, and 3-seed benchmarks.",
-    icon: BarChart3,
-    accent: "text-[#2EE59D] bg-emerald-500/15",
-    href: "/benchmark",
-  },
-  {
-    title: "Interactive 3D Visualization",
-    desc: "Explore molecular conformers and atom coordinates in real-time 3D.",
-    icon: Box,
-    accent: "text-[#A78BFA] bg-[#A78BFA]/15",
-    href: "/inspector",
+    accent: "text-[#A78BFA]",
   },
 ];
 
@@ -106,18 +83,18 @@ export default function HomePage() {
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
       gsap.from(".gsap-hero-stagger", {
-        y: 22,
+        y: 20,
         opacity: 0,
-        duration: 0.7,
-        stagger: 0.09,
+        duration: 0.65,
+        stagger: 0.08,
         ease: "power3.out",
       });
 
       gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((el) => {
         gsap.from(el, {
-          y: 26,
+          y: 24,
           opacity: 0,
-          duration: 0.65,
+          duration: 0.6,
           ease: "power2.out",
           scrollTrigger: {
             trigger: el,
@@ -205,124 +182,129 @@ export default function HomePage() {
   const nonToxPct = Math.round(activeMol.nonToxProb * 100);
 
   const attributeTiles = [
-    { label: "QED Score", val: activeMol.qed.toFixed(3), cls: "text-[#A78BFA]", dot: "bg-[#A78BFA]" },
-    { label: "SA Score", val: activeMol.saScore.toFixed(2), cls: "text-[#43C6D9]", dot: "bg-[#43C6D9]" },
-    { label: "Mol Weight", val: `${activeMol.mw.toFixed(1)} Da`, cls: "text-[#4C9BE8]", dot: "bg-[#4C9BE8]" },
-    { label: "LogP", val: activeMol.logp.toFixed(2), cls: "text-[#E6B85C]", dot: "bg-[#E6B85C]" },
+    { label: "QED Score", val: activeMol.qed.toFixed(3), cls: "text-[#A78BFA]" },
+    { label: "SA Score", val: activeMol.saScore.toFixed(2), cls: "text-[#22D3EE]" },
+    { label: "Mol Weight", val: `${activeMol.mw.toFixed(1)} Da`, cls: "text-[#60A5FA]" },
+    { label: "LogP", val: activeMol.logp.toFixed(2), cls: "text-[#F59E0B]" },
     {
       label: "ClinTox Non-Tox",
       val: `${nonToxPct}%`,
-      cls: nonToxPct >= 70 ? "text-[#2EE59D]" : nonToxPct >= 55 ? "text-[#E6B85C]" : "text-rose-400",
-      dot: nonToxPct >= 70 ? "bg-[#2EE59D]" : nonToxPct >= 55 ? "bg-[#E6B85C]" : "bg-rose-400",
+      cls: nonToxPct >= 70 ? "text-[#10B981]" : nonToxPct >= 55 ? "text-[#F59E0B]" : "text-[#FB7185]",
     },
-    { label: "TPSA", val: `${activeMol.tpsa.toFixed(1)} Å²`, cls: "text-[#4C9BE8]", dot: "bg-[#4C9BE8]" },
-    { label: "HBD / HBA", val: `${activeMol.hbd} / ${activeMol.hba}`, cls: "text-[#43C6D9]", dot: "bg-[#43C6D9]" },
-    { label: "Solubility (logS)", val: activeMol.solubilityLogS.toFixed(2), cls: "text-[#A78BFA]", dot: "bg-[#A78BFA]" },
+    { label: "TPSA", val: `${activeMol.tpsa.toFixed(1)} Å²`, cls: "text-[#60A5FA]" },
+    { label: "HBD / HBA", val: `${activeMol.hbd} / ${activeMol.hba}`, cls: "text-[#22D3EE]" },
+    { label: "Solubility (logS)", val: activeMol.solubilityLogS.toFixed(2), cls: "text-[#A78BFA]" },
     {
       label: "Boiling / Melting",
       val: `${activeMol.boilingPointC}° / ${activeMol.meltingPointC}°C`,
-      cls: "text-[#E6B85C]",
-      dot: "bg-[#E6B85C]",
+      cls: "text-[#F59E0B]",
     },
     {
       label: "PAINS / Brenk",
       val: `${activeAlerts} alerts`,
-      cls: activeAlerts === 0 ? "text-[#EDF7F4]" : "text-rose-400",
-      dot: activeAlerts === 0 ? "bg-[#9CB8B0]" : "bg-rose-400",
+      cls: activeAlerts === 0 ? "text-[#F1F5F9]" : "text-[#FB7185]",
     },
   ];
 
   return (
-    <div ref={pageRootRef} className="w-full space-y-14 pb-14">
-      {/* 1. Hero Section */}
-      <section className="lab-hex-bg relative overflow-hidden rounded-2xl px-4 py-8 sm:px-8 lg:py-12">
-        <VantaMolecularBg />
+    <div ref={pageRootRef} className="w-full space-y-16 pb-16">
+      {/* 1. Asymmetric 7/5 Editorial Hero with Fine Scientific Grid */}
+      <section className="lab-canvas-grid relative overflow-hidden rounded-xl border border-slate-400/15 bg-[#0D131A] px-6 py-10 sm:px-10 lg:py-14">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#10B981]/10 blur-3xl"
+        />
         <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <span className="gsap-hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-[#0A1B19]/90 px-4 py-1.5 text-[14px] font-medium text-[#2EE59D]">
-              <Sparkles className="h-4 w-4" />
-              Next-Gen Molecular Design
-            </span>
+          <div className="space-y-6 lg:col-span-7">
+            <div className="gsap-hero-stagger inline-flex items-center gap-2.5 font-mono text-[13px] uppercase tracking-widest text-[#22D3EE]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+              MOSES 100k · REINFORCE Diversity RL · RDKit
+            </div>
 
-            <h1 className="gsap-hero-stagger text-4xl font-bold leading-[1.08] tracking-tight text-[#EDF7F4] sm:text-5xl xl:text-[56px]">
+            <h1 className="gsap-hero-stagger font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F1F5F9] sm:text-5xl xl:text-[60px]">
               Design. Explore.
-              <span className="block text-[#2EE59D]">Discover.</span>
+              <span className="block text-[#10B981]">Discover.</span>
             </h1>
 
-            <p className="gsap-hero-stagger max-w-xl text-base leading-relaxed text-[#9CB8B0] sm:text-lg">
-              Harness the power of AI to design, analyze and explore molecules like never before.
+            <p className="gsap-hero-stagger max-w-2xl text-base leading-relaxed text-[#94A3B8] sm:text-lg">
+              Computational molecular discovery powered by a trained SMILES GRU generator,
+              diversity-aware reinforcement learning, and real-time 3D conformer inspection.
             </p>
 
-            <div className="gsap-hero-stagger flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="gsap-hero-stagger flex flex-wrap items-center gap-3.5 pt-2">
               <a
                 href="#prompt-designer"
-                className="lab-btn-primary inline-flex items-center gap-2.5 px-7 py-3.5 text-[16px]"
+                className="lab-btn-primary inline-flex items-center gap-2.5 px-7 py-3 text-[15px]"
               >
                 Start Designing
                 <ArrowRight className="h-5 w-5" />
               </a>
               <Link
                 href={`/inspector?smiles=${encodeURIComponent(activeMol.smiles)}`}
-                className="lab-btn-secondary inline-flex items-center gap-2.5 px-6 py-3.5 text-[16px]"
+                className="lab-btn-secondary inline-flex items-center gap-2.5 px-6 py-3 text-[15px]"
               >
-                <Cpu className="h-5 w-5 text-[#2EE59D]" />
+                <Cpu className="h-5 w-5 text-[#22D3EE]" />
                 Inspect in 3D
               </Link>
             </div>
           </div>
 
-          {/* Interactive Bohr Atom Model (electrons scatter outwards on hover) */}
-          <div className="relative flex items-center justify-center lg:col-span-6">
+          <div className="relative flex items-center justify-center lg:col-span-5">
             <InteractiveBohrAtom />
           </div>
         </div>
       </section>
 
-      {/* 2. Quick Stats + Interactive 3D Molecular Viewer */}
-      <section ref={viewerSectionRef} className="gsap-reveal grid items-stretch gap-6 lg:grid-cols-12">
-        <div className="lab-surface flex flex-col justify-between p-6 lg:col-span-5">
+      {/* 2. Asymmetric 4/8 Workbench Band: Unboxed Editorial Metrics + 3D Viewer */}
+      <section ref={viewerSectionRef} className="gsap-reveal grid items-start gap-8 lg:grid-cols-12">
+        <div className="flex flex-col justify-between space-y-6 border-t border-slate-400/15 pt-5 lg:col-span-4">
           <div>
-            <div className="flex items-center gap-2.5 text-lg font-semibold text-[#EDF7F4]">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-[#2EE59D]">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              Quick Stats
+            <div className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-widest text-[#94A3B8]">
+              <BarChart3 className="h-4 w-4 text-[#10B981]" />
+              Controlled 3-Seed Benchmark
             </div>
+            <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[#F1F5F9]">
+              Model C Performance
+            </h2>
+          </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-3.5">
-              <div className="lab-subsurface p-4 text-center">
-                <FlaskConical className="mx-auto h-6 w-6 text-[#43C6D9]" />
-                <div className="mt-2.5 font-mono text-2xl font-bold tabular-nums text-[#EDF7F4]">
-                  92.3%
-                </div>
-                <div className="mt-1 text-[14px] text-[#9CB8B0]">Validity</div>
+          <div className="divide-y divide-slate-400/15 border-y border-slate-400/15">
+            <div className="flex items-baseline justify-between py-4">
+              <div>
+                <div className="text-[14px] font-medium text-[#F1F5F9]">Chemical Validity</div>
+                <div className="text-[13px] text-[#94A3B8]">RDKit sanitization pass</div>
               </div>
-              <div className="lab-subsurface p-4 text-center">
-                <Box className="mx-auto h-6 w-6 text-[#A78BFA]" />
-                <div className="mt-2.5 font-mono text-2xl font-bold tabular-nums text-[#EDF7F4]">
-                  84.7
-                </div>
-                <div className="mt-1 text-[14px] text-[#9CB8B0]">Scaffolds</div>
-              </div>
-              <div className="lab-subsurface p-4 text-center">
-                <Star className="mx-auto h-6 w-6 text-[#E6B85C]" />
-                <div className="mt-2.5 font-mono text-2xl font-bold tabular-nums text-[#EDF7F4]">
-                  0.834
-                </div>
-                <div className="mt-1 text-[14px] text-[#9CB8B0]">Avg QED</div>
+              <div className="font-mono text-3xl font-semibold tabular-nums text-[#60A5FA]">
+                92.3%
               </div>
             </div>
-
-            <div className="lab-subsurface mt-4 flex items-center gap-2.5 px-4 py-3 text-[14px] text-[#EDF7F4]">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2EE59D]" />
-              <span>Model C · MOSES 100k 3-Seed Mean</span>
+            <div className="flex items-baseline justify-between py-4">
+              <div>
+                <div className="text-[14px] font-medium text-[#F1F5F9]">Unique Scaffolds</div>
+                <div className="text-[13px] text-[#94A3B8]">2× Model B structural diversity</div>
+              </div>
+              <div className="font-mono text-3xl font-semibold tabular-nums text-[#22D3EE]">
+                84.7
+              </div>
+            </div>
+            <div className="flex items-baseline justify-between py-4">
+              <div>
+                <div className="text-[14px] font-medium text-[#F1F5F9]">Mean QED Score</div>
+                <div className="text-[13px] text-[#94A3B8]">Quantitative drug-likeness</div>
+              </div>
+              <div className="font-mono text-3xl font-semibold tabular-nums text-[#A78BFA]">
+                0.834
+              </div>
             </div>
           </div>
 
-          {/* Quick Switch Molecules */}
-          <div className="mt-5 border-t border-emerald-400/15 pt-4">
-            <div className="mb-2.5 text-[14px] font-medium text-[#9CB8B0]">
-              Quick Switch Active Conformer
+          <div>
+            <div className="mb-2.5 flex items-center justify-between text-[13px] text-[#94A3B8]">
+              <span>Switch 3D Conformer</span>
+              <span className="inline-flex items-center gap-1 text-[#10B981]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Live Three.js
+              </span>
             </div>
             <div className="flex flex-wrap gap-2">
               {CURATED_MOLECULES.slice(0, 5).map((m) => {
@@ -333,10 +315,10 @@ export default function HomePage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setActiveMol(m)}
-                    className={`min-h-[40px] rounded-full px-4 py-1.5 text-[14px] font-medium transition ${
+                    className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition ${
                       selected
-                        ? "bg-emerald-500/20 text-[#2EE59D] ring-1 ring-emerald-400/50"
-                        : "bg-[#0C1F1C] text-[#9CB8B0] ring-1 ring-emerald-400/15 hover:text-[#EDF7F4]"
+                        ? "bg-[#22D3EE]/15 text-[#22D3EE] ring-1 ring-[#22D3EE]/45"
+                        : "bg-[#111821] text-[#94A3B8] ring-1 ring-slate-400/15 hover:text-[#F1F5F9]"
                     }`}
                   >
                     {m.name}
@@ -347,117 +329,150 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-8">
           <VoxelMolecule3D
             smiles={activeMol.smiles}
-            height={390}
+            height={440}
             title={`3D Molecular Viewer — ${activeMol.name}`}
           />
         </div>
       </section>
 
-      {/* 3. Get Started in 3 Simple Steps */}
-      <section className="lab-surface gsap-reveal p-6 sm:p-8">
-        <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-2xl font-bold tracking-tight text-[#EDF7F4] sm:text-3xl">
-            Get Started in <span className="text-[#2EE59D]">3 Simple Steps</span>
+      {/* 3. Editorial 3 Simple Steps Strip (No repetitive cards) */}
+      <section className="gsap-reveal border-y border-slate-400/15 py-10">
+        <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[#F1F5F9] sm:text-3xl">
+            From Prompt to Validated Lead in 3 Steps
           </h2>
-          <p className="text-[15px] text-[#9CB8B0]">
-            From idea to insight, in just a few clicks.
+          <p className="text-[15px] text-[#94A3B8]">
+            End-to-end generative chemistry workflow.
           </p>
         </div>
 
-        <div className="grid items-center gap-4 lg:grid-cols-[1fr_auto_1fr_auto_1fr]">
+        <div className="grid gap-8 divide-y divide-slate-400/15 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           {STEPS.map((step, idx) => (
-            <React.Fragment key={step.num}>
-              <Link
-                href={step.href}
-                className="lab-subsurface group flex items-center gap-5 p-5 transition hover:border-emerald-400/40 hover:-translate-y-0.5"
-              >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3df0a8] to-[#14b8a6] text-2xl font-bold text-[#031f16] shadow-[0_0_24px_rgba(46,229,157,0.35)]">
+            <Link
+              key={step.num}
+              href={step.href}
+              className={`group flex flex-col justify-between pt-6 lg:pt-0 ${
+                idx > 0 ? "lg:pl-8" : ""
+              }`}
+            >
+              <div>
+                <span className={`font-mono text-4xl font-semibold tabular-nums ${step.accent}`}>
                   {step.num}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-lg font-semibold text-[#EDF7F4]">{step.title}</h3>
-                  <p className="mt-1 text-[14px] leading-snug text-[#9CB8B0]">{step.desc}</p>
-                </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-[#2EE59D] transition group-hover:translate-x-1" />
-              </Link>
-              {idx < STEPS.length - 1 && (
-                <ChevronRight
-                  aria-hidden="true"
-                  className="hidden h-7 w-7 text-emerald-400/45 lg:block"
-                />
-              )}
-            </React.Fragment>
+                </span>
+                <h3 className="mt-3 font-display text-xl font-semibold text-[#F1F5F9] group-hover:text-[#10B981] transition">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#94A3B8]">{step.desc}</p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#94A3B8] group-hover:text-[#F1F5F9]">
+                Open step
+                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+              </span>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* 4. Dedicated Feature Showcase */}
-      <section className="gsap-reveal grid items-center gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-[#0A1B19] px-3.5 py-1 text-[14px] font-medium text-[#2EE59D]">
-            Powerful Features
-          </span>
-          <h2 className="text-3xl font-bold leading-tight tracking-tight text-[#EDF7F4] sm:text-4xl">
-            Smarter Tools.
-            <span className="block text-[#2EE59D]">Deeper Insights.</span>
-          </h2>
-          <p className="text-[16px] leading-relaxed text-[#9CB8B0]">
-            From AI-driven generation to comprehensive ADMET analysis, MoleculePilot gives you the
-            tools to innovate with confidence.
-          </p>
-          <div className="pt-1">
+      {/* 4. Asymmetric Bento Feature Showcase */}
+      <section className="gsap-reveal grid items-stretch gap-6 lg:grid-cols-12">
+        <div className="flex flex-col justify-between space-y-5 lg:col-span-5">
+          <div className="space-y-4">
+            <span className="font-mono text-[12px] uppercase tracking-widest text-[#A78BFA]">
+              Platform Architecture
+            </span>
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-[#F1F5F9] sm:text-4xl">
+              Smarter Tools.
+              <span className="block text-[#22D3EE]">Deeper Insights.</span>
+            </h2>
+            <p className="text-[16px] leading-relaxed text-[#94A3B8]">
+              Compare baseline GRU, QED-only RL, and Diversity-aware RL side by side with full
+              ClinTox and MedChem alert filtering.
+            </p>
+          </div>
+          <div>
             <Link
               href="/benchmark"
-              className="lab-btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]"
+              className="lab-btn-secondary inline-flex items-center gap-2 px-6 py-3 text-[15px]"
             >
-              Explore Benchmarks
-              <ArrowRight className="h-5 w-5" />
+              View 3-Seed Benchmark
+              <ArrowRight className="h-5 w-5 text-[#10B981]" />
             </Link>
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
-          {FEATURES.map((feat) => {
-            const Icon = feat.icon;
-            return (
-              <Link
-                key={feat.title}
-                href={feat.href}
-                className="lab-surface group flex flex-col justify-between p-6 transition hover:border-emerald-400/45 hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${feat.accent}`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="mt-4 text-lg font-semibold text-[#EDF7F4]">{feat.title}</h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#9CB8B0]">{feat.desc}</p>
-                </div>
-                <div className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#2EE59D]">
-                  Open
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                </div>
-              </Link>
-            );
-          })}
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+          <SpotlightCard className="p-6 sm:row-span-2" spotlightColor="rgba(16, 185, 129, 0.12)">
+            <div>
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#10B981]/15 text-[#10B981]">
+                <Atom className="h-6 w-6" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-semibold text-[#F1F5F9]">
+                AI-Powered Generation
+              </h3>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#94A3B8]">
+                Autoregressive SMILES GRU trained on 100k MOSES structures and tuned with
+                REINFORCE policy gradients to balance drug-likeness and scaffold novelty.
+              </p>
+            </div>
+            <a
+              href="#prompt-designer"
+              className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#10B981]"
+            >
+              Launch Designer
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </SpotlightCard>
+
+          <SpotlightCard className="p-5" spotlightColor="rgba(96, 165, 250, 0.12)">
+            <div className="flex items-start gap-4">
+              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#60A5FA]/15 text-[#60A5FA]">
+                <FlaskConical className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#F1F5F9]">
+                  ADMET &amp; ClinTox Scoring
+                </h3>
+                <p className="mt-1 text-[14px] text-[#94A3B8]">
+                  Calibrated toxicity probability, SA score, and PAINS/Brenk checks.
+                </p>
+              </div>
+            </div>
+          </SpotlightCard>
+
+          <SpotlightCard className="p-5" spotlightColor="rgba(167, 139, 250, 0.12)">
+            <div className="flex items-start gap-4">
+              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#A78BFA]/15 text-[#A78BFA]">
+                <Box className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#F1F5F9]">
+                  Interactive 3D Conformers
+                </h3>
+                <p className="mt-1 text-[14px] text-[#94A3B8]">
+                  Inspect 3D bond geometry and click individual atom spheres in Three.js.
+                </p>
+              </div>
+            </div>
+          </SpotlightCard>
         </div>
       </section>
 
-      {/* 5. Interactive Prompt-Guided Molecular Designer & Active Attributes */}
-      <section id="prompt-designer" className="scroll-mt-24 space-y-6">
+      {/* 5. Prompt-Guided Molecular Designer & Active Molecule Readout */}
+      <section id="prompt-designer" className="scroll-mt-24 space-y-8">
         <div className="lab-surface p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-[#2EE59D]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#17202B] text-[#10B981]">
                 <Wand2 className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold tracking-tight text-[#EDF7F4]">
+                <h2 className="font-display text-xl font-semibold tracking-tight text-[#F1F5F9]">
                   Prompt-Guided Molecular Designer
                 </h2>
-                <p className="text-[14px] text-[#9CB8B0]">
+                <p className="text-[14px] text-[#94A3B8]">
                   Specify target scaffolds, physicochemical bounds, or safety constraints.
                 </p>
               </div>
@@ -468,7 +483,7 @@ export default function HomePage() {
                   key={p.label}
                   type="button"
                   onClick={() => setPrompt(p.prompt)}
-                  className="lab-btn-secondary px-4 py-2 text-[14px]"
+                  className="lab-btn-secondary px-3.5 py-2 text-[13px]"
                 >
                   {p.label}
                 </button>
@@ -482,7 +497,7 @@ export default function HomePage() {
               onChange={(e) => setPrompt(e.target.value)}
               rows={2}
               placeholder="Describe desired molecular weight, LogP, motifs (pyridine, morpholine), or safety constraints..."
-              className="w-full resize-none bg-transparent p-2 font-mono text-[15px] text-[#EDF7F4] placeholder:text-[#9CB8B0]/60 focus:outline-none"
+              className="w-full resize-none bg-transparent p-2 font-mono text-[15px] text-[#F1F5F9] placeholder:text-[#94A3B8]/60 focus:outline-none"
             />
             <button
               type="button"
@@ -499,61 +514,74 @@ export default function HomePage() {
             <div
               role={feedback.type === "error" ? "alert" : "status"}
               aria-live="polite"
-              className={`mt-4 rounded-xl px-4 py-2.5 text-[15px] ${
+              className={`mt-4 rounded-lg px-4 py-2.5 text-[14px] ${
                 feedback.type === "error"
-                  ? "bg-rose-500/10 text-rose-400"
-                  : "bg-[#0C1F1C] text-[#2EE59D]"
+                  ? "bg-[#FB7185]/10 text-[#FB7185]"
+                  : "bg-[#10B981]/10 text-[#10B981]"
               }`}
             >
               {feedback.text}
             </div>
           )}
 
-          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {candidates.map((mol) => (
-              <MoleculeCard
-                key={mol.id}
-                molecule={mol}
-                onPreview3D={(m) => {
-                  setActiveMol(m);
-                  const reduced =
-                    typeof window !== "undefined" &&
-                    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                  viewerSectionRef.current?.scrollIntoView({
-                    behavior: reduced ? "auto" : "smooth",
-                    block: "nearest",
-                  });
-                }}
-                onSave={handleSaveToMongo}
-              />
-            ))}
-          </div>
+          {loading ? (
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="lab-surface h-64 animate-pulse p-5">
+                  <div className="h-5 w-2/3 rounded bg-[#17202B]" />
+                  <div className="mt-4 h-10 rounded bg-[#17202B]" />
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className="h-12 rounded bg-[#17202B]" />
+                    <div className="h-12 rounded bg-[#17202B]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {candidates.map((mol) => (
+                <MoleculeCard
+                  key={mol.id}
+                  molecule={mol}
+                  isActivePreview={activeMol.smiles === mol.smiles}
+                  onPreview3D={(m) => {
+                    setActiveMol(m);
+                    const reduced =
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    viewerSectionRef.current?.scrollIntoView({
+                      behavior: reduced ? "auto" : "smooth",
+                      block: "nearest",
+                    });
+                  }}
+                  onSave={handleSaveToMongo}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Active Molecule Scientific Data Grid */}
+        {/* Unboxed Hairline Scientific Attribute Readout */}
         <div className="lab-surface p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-400/15 pb-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-400/15 pb-4">
             <div className="flex items-center gap-3">
-              <ShieldCheck className="h-6 w-6 text-[#2EE59D]" />
+              <ShieldCheck className="h-6 w-6 text-[#10B981]" />
               <div>
-                <h2 className="text-xl font-semibold text-[#EDF7F4]">
+                <h2 className="font-display text-xl font-semibold text-[#F1F5F9]">
                   Active Molecule Attributes — {activeMol.name}
                 </h2>
-                <code className="font-mono text-[14px] text-[#43C6D9]">{activeMol.smiles}</code>
+                <code className="font-mono text-[13px] text-[#22D3EE]">{activeMol.smiles}</code>
               </div>
             </div>
-            <span className="rounded-full bg-[#0C1F1C] px-4 py-1.5 font-mono text-[14px] font-medium text-[#A78BFA] ring-1 ring-emerald-400/20">
+            <span className="rounded-md bg-[#17202B] px-3.5 py-1.5 font-mono text-[13px] font-medium text-[#A78BFA] ring-1 ring-slate-400/15">
               {activeMol.model}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-400/15 bg-slate-400/15 sm:grid-cols-3 lg:grid-cols-5">
             {attributeTiles.map((item) => (
-              <div key={item.label} className="lab-subsurface p-4">
-                <div className="flex items-center gap-2 text-[14px] text-[#9CB8B0]">
-                  <span className={`h-2 w-2 rounded-full ${item.dot}`} />
-                  {item.label}
-                </div>
+              <div key={item.label} className="bg-[#111821] p-4">
+                <div className="text-[13px] text-[#94A3B8]">{item.label}</div>
                 <div className={`mt-1.5 font-mono text-lg font-semibold tabular-nums ${item.cls}`}>
                   {item.val}
                 </div>
@@ -563,29 +591,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Accelerate Your Molecular Discovery CTA */}
-      <section className="lab-surface lab-hex-bg gsap-reveal relative overflow-hidden px-6 py-12 text-center sm:px-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-16 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full bg-emerald-500/15 blur-3xl"
-        />
-        <div className="relative mx-auto max-w-2xl space-y-4">
-          <h2 className="text-3xl font-bold tracking-tight text-[#EDF7F4] sm:text-4xl">
-            Accelerate Your <span className="text-[#2EE59D]">Molecular Discovery</span>
+      {/* 6. Editorial Closing CTA */}
+      <section className="gsap-reveal lab-canvas-grid flex flex-wrap items-center justify-between gap-6 rounded-xl border border-slate-400/15 bg-[#111821] px-8 py-10">
+        <div className="max-w-2xl space-y-2">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[#F1F5F9] sm:text-3xl">
+            Ready to Curate Your Molecular Workspace?
           </h2>
-          <p className="text-[16px] text-[#9CB8B0]">
-            Join a new era of AI-powered drug design, 3D conformer inspection, and molecular research.
+          <p className="text-[15px] text-[#94A3B8]">
+            Filter candidates by model, export CSV datasets, and persist leads in MongoDB Atlas.
           </p>
-          <div className="pt-2">
-            <Link
-              href="/workspace"
-              className="lab-btn-primary inline-flex items-center gap-2.5 px-8 py-3.5 text-[16px]"
-            >
-              Get Started Today
-              <ArrowRight className="h-5 w-5" />
-            </Link>
-          </div>
         </div>
+        <Link
+          href="/workspace"
+          className="lab-btn-primary inline-flex items-center gap-2.5 px-7 py-3 text-[15px]"
+        >
+          Open Workspace
+          <ArrowRight className="h-5 w-5" />
+        </Link>
       </section>
     </div>
   );

@@ -8,23 +8,26 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-sans)", "ui-sans-serif", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
       colors: {
         lab: {
-          bg: "var(--bg-main)",
-          surface: "var(--surface-primary)",
-          subsurface: "var(--surface-secondary)",
-          border: "var(--border-slate)",
+          bg: "var(--bg-canvas)",
+          surface: "var(--surface-1)",
+          subsurface: "var(--surface-2)",
+          border: "var(--border-hairline)",
           text: "var(--text-primary)",
-          muted: "var(--text-secondary)",
-          blue: "var(--accent-blue)",
+          muted: "var(--text-muted)",
+          emerald: "var(--accent-emerald)",
           cyan: "var(--accent-cyan)",
+          blue: "var(--accent-blue)",
           violet: "var(--accent-violet)",
           amber: "var(--accent-amber)",
-          emerald: "var(--accent-emerald)",
+          coral: "var(--accent-coral)",
         },
-      },
-      boxShadow: {
-        "lab-card": "inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px -12px rgba(0, 0, 0, 0.45)",
       },
     },
   },

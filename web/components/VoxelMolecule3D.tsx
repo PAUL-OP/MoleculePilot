@@ -73,7 +73,7 @@ export default function VoxelMolecule3D({
 
     const width = container.clientWidth || 640;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x040d0c);
+    scene.background = new THREE.Color(0x080c10);
 
     const fov = 42;
     const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 200);
@@ -84,12 +84,13 @@ export default function VoxelMolecule3D({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 1.0);
+    // Sophisticated 3-point studio lighting: neutral warm key + cool cyan rim
+    const ambient = new THREE.AmbientLight(0xf1f5f9, 0.95);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
     keyLight.position.set(8, 12, 10);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x2ee59d, 0.8);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.75);
     rimLight.position.set(-9, -6, -7);
     scene.add(rimLight);
 
@@ -103,8 +104,8 @@ export default function VoxelMolecule3D({
       const geo = new THREE.SphereGeometry(r, 36, 36);
       const mat = new THREE.MeshStandardMaterial({
         color,
-        roughness: 0.18,
-        metalness: 0.28,
+        roughness: 0.16,
+        metalness: 0.25,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(atom.x, atom.y, atom.z);
@@ -135,7 +136,7 @@ export default function VoxelMolecule3D({
         const mat = new THREE.MeshStandardMaterial({
           color: 0xf8fafc,
           roughness: 0.22,
-          metalness: 0.10,
+          metalness: 0.08,
         });
         const cyl = new THREE.Mesh(geo, mat);
         cyl.position.copy(p1).add(p2).multiplyScalar(0.5).addScaledVector(perp, off);
@@ -157,10 +158,10 @@ export default function VoxelMolecule3D({
     camera.position.set(0, fitRadius * 0.18, idealDist);
     camera.lookAt(0, 0, 0);
 
-    const grid = new THREE.GridHelper(Math.ceil(fitRadius * 4.2), 20, 0x2ee59d, 0x0c2b26);
+    const grid = new THREE.GridHelper(Math.ceil(fitRadius * 4.2), 20, 0x334155, 0x1e293b);
     const gridMat = grid.material as THREE.Material;
     gridMat.transparent = true;
-    gridMat.opacity = 0.22;
+    gridMat.opacity = 0.28;
     grid.position.y = -fitRadius - 1.1;
     scene.add(grid);
 
@@ -229,7 +230,7 @@ export default function VoxelMolecule3D({
     const animate = () => {
       animId = requestAnimationFrame(animate);
       if (autoRotateRef.current && !isDragging) {
-        molGroup.rotation.y += 0.0055;
+        molGroup.rotation.y += 0.005;
       }
       renderer.render(scene, camera);
     };
@@ -250,20 +251,20 @@ export default function VoxelMolecule3D({
     <div className="lab-surface p-5">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-[#2EE59D]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-400/15 bg-[#17202B] text-[#22D3EE]">
             <Atom className="h-5 w-5" />
           </div>
-          <span className="text-lg font-semibold tracking-tight text-[#EDF7F4]">
+          <span className="font-display text-lg font-semibold tracking-tight text-[#F1F5F9]">
             {title ?? "3D Molecular Viewer"}
           </span>
         </div>
         {interactiveControls && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex overflow-hidden rounded-full border border-emerald-400/20 bg-[#0C1F1C]">
+            <div className="inline-flex overflow-hidden rounded-lg border border-slate-400/15 bg-[#17202B]">
               <button
                 type="button"
                 onClick={() => zoomCamRef.current?.(-1.2)}
-                className="inline-flex min-h-[44px] items-center justify-center px-3.5 text-[#EDF7F4] transition hover:bg-emerald-500/15"
+                className="inline-flex min-h-[44px] items-center justify-center px-3.5 text-[#F1F5F9] transition hover:bg-[#1e2937]"
                 aria-label="Zoom in"
                 title="Zoom In"
               >
@@ -272,7 +273,7 @@ export default function VoxelMolecule3D({
               <button
                 type="button"
                 onClick={() => zoomCamRef.current?.(1.2)}
-                className="inline-flex min-h-[44px] items-center justify-center border-l border-emerald-400/20 px-3.5 text-[#EDF7F4] transition hover:bg-emerald-500/15"
+                className="inline-flex min-h-[44px] items-center justify-center border-l border-slate-400/15 px-3.5 text-[#F1F5F9] transition hover:bg-[#1e2937]"
                 aria-label="Zoom out"
                 title="Zoom Out"
               >
@@ -283,9 +284,9 @@ export default function VoxelMolecule3D({
               type="button"
               onClick={() => setAutoRotate((v) => !v)}
               aria-pressed={autoRotate}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium transition ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-[15px] font-medium transition ${
                 autoRotate
-                  ? "bg-emerald-500/20 text-[#2EE59D] ring-1 ring-emerald-400/45"
+                  ? "bg-[#A78BFA]/15 text-[#A78BFA] ring-1 ring-[#A78BFA]/40"
                   : "lab-btn-secondary"
               }`}
               title="Toggle Spin"
@@ -309,16 +310,16 @@ export default function VoxelMolecule3D({
       <div
         ref={mountRef}
         style={{ height }}
-        className="w-full cursor-grab overflow-hidden rounded-xl border border-emerald-400/15 bg-[#040D0C] shadow-inner active:cursor-grabbing"
+        className="w-full cursor-grab overflow-hidden rounded-lg border border-slate-400/15 bg-[#080C10] active:cursor-grabbing"
       />
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-[15px] text-[#9CB8B0]">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-[14px] text-[#94A3B8]">
         <div className="flex flex-wrap items-center gap-3.5">
           <span>Drag to rotate · Scroll to zoom · Click atom sphere</span>
-          <div className="flex flex-wrap items-center gap-2.5 border-l border-emerald-400/20 pl-3.5">
+          <div className="flex flex-wrap items-center gap-2.5 border-l border-slate-400/15 pl-3.5">
             {CPK_LEGEND.map((item) => (
-              <span key={item.el} className="inline-flex items-center gap-1.5 font-mono text-[14px] font-medium text-[#EDF7F4]">
-                <span className={`h-3 w-3 rounded-full ${item.color}`} />
+              <span key={item.el} className="inline-flex items-center gap-1.5 font-mono text-[13px] font-medium text-[#F1F5F9]">
+                <span className={`h-2.5 w-2.5 rounded-full ${item.color}`} />
                 {item.el}
               </span>
             ))}
@@ -328,16 +329,16 @@ export default function VoxelMolecule3D({
           <button
             type="button"
             onClick={() => setSelectedAtom(null)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0C1F1C] px-3.5 py-1 font-mono text-[14px] text-[#2EE59D] ring-1 ring-emerald-400/30 transition hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-[#17202B] px-3 py-1 font-mono text-[13px] text-[#22D3EE] transition hover:text-white"
             title="Clear selected atom"
           >
-            <Sparkles className="h-4 w-4" />
-            Selected: {selectedAtom.element} (#{selectedAtom.id}: {selectedAtom.x.toFixed(2)},{" "}
+            <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+            {selectedAtom.element} #{selectedAtom.id} ({selectedAtom.x.toFixed(2)},{" "}
             {selectedAtom.y.toFixed(2)}, {selectedAtom.z.toFixed(2)})
-            <X className="ml-1 h-3.5 w-3.5 text-[#9CB8B0]" />
+            <X className="ml-1 h-3.5 w-3.5 text-[#94A3B8]" />
           </button>
         ) : (
-          <code className="max-w-[360px] truncate font-mono text-[14px] text-[#43C6D9]">{smiles}</code>
+          <code className="max-w-[360px] truncate font-mono text-[13px] text-[#22D3EE]">{smiles}</code>
         )}
       </div>
     </div>
