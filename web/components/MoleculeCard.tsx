@@ -37,23 +37,23 @@ const DOMAIN_ACCENT: Record<
     bar: "bg-[#A78BFA]",
     spot: "rgba(16, 185, 129, 0.12)",
   },
-  green_solvent: {
-    ring: "ring-1 ring-[#22D3EE]/55",
-    pill: "bg-[#22D3EE]/15 text-[#22D3EE]",
-    bar: "bg-[#22D3EE]",
-    spot: "rgba(34, 211, 238, 0.12)",
-  },
   organic_dye: {
-    ring: "ring-1 ring-[#A78BFA]/55",
-    pill: "bg-[#A78BFA]/15 text-[#A78BFA]",
-    bar: "bg-[#A78BFA]",
-    spot: "rgba(167, 139, 250, 0.12)",
+    ring: "ring-1 ring-[#E879F9]/55",
+    pill: "bg-[#E879F9]/15 text-[#E879F9]",
+    bar: "bg-[#E879F9]",
+    spot: "rgba(232, 121, 249, 0.12)",
+  },
+  green_solvent: {
+    ring: "ring-1 ring-[#2DD4BF]/55",
+    pill: "bg-[#2DD4BF]/15 text-[#2DD4BF]",
+    bar: "bg-[#2DD4BF]",
+    spot: "rgba(45, 212, 191, 0.12)",
   },
   fragrance: {
-    ring: "ring-1 ring-[#F59E0B]/55",
-    pill: "bg-[#F59E0B]/15 text-[#F59E0B]",
-    bar: "bg-[#F59E0B]",
-    spot: "rgba(245, 158, 11, 0.12)",
+    ring: "ring-1 ring-[#FBBF24]/55",
+    pill: "bg-[#FBBF24]/15 text-[#FBBF24]",
+    bar: "bg-[#FBBF24]",
+    spot: "rgba(251, 191, 36, 0.12)",
   },
 };
 
@@ -103,17 +103,17 @@ export default function MoleculeCard({
     domain === "green_solvent"
       ? {
           label: `logS ${molecule.solubilityLogS.toFixed(2)}`,
-          cls: "bg-[#22D3EE]/15 text-[#22D3EE] ring-[#22D3EE]/25",
+          cls: "bg-[#2DD4BF]/15 text-[#2DD4BF] ring-[#2DD4BF]/25",
         }
       : domain === "organic_dye"
         ? {
             label: `${molecule.aromaticRings ?? 0} Arom. Rings`,
-            cls: "bg-[#A78BFA]/15 text-[#A78BFA] ring-[#A78BFA]/25",
+            cls: "bg-[#E879F9]/15 text-[#E879F9] ring-[#E879F9]/25",
           }
         : domain === "fragrance"
           ? {
               label: `TPSA ${molecule.tpsa.toFixed(0)} Å²`,
-              cls: "bg-[#F59E0B]/15 text-[#F59E0B] ring-[#F59E0B]/25",
+              cls: "bg-[#FBBF24]/15 text-[#FBBF24] ring-[#FBBF24]/25",
             }
           : {
               label: `QED ${molecule.qed.toFixed(3)}`,
@@ -164,28 +164,32 @@ export default function MoleculeCard({
       ? {
           label: "Planarity (sp²)",
           valueText: planarityPct !== null ? `${planarityPct}%` : "N/A",
+          colorNote: "Magenta · pigments, colour & optical materials",
           tooltip:
-            "Planarity index: (1 − fractionCsp3) × 100 from RDKit. A fuller bar indicates more sp² carbons, an indirect indicator of conjugation (does not directly measure optical or electronic properties).",
+            "Planarity index: (1 − fractionCsp3) × 100 from RDKit. Magenta represents colour, pigments, and optical materials. A fuller bar indicates more sp² carbons, an indirect indicator of conjugation—not a direct optical/electronic measurement.",
         }
       : domain === "fragrance"
         ? {
             label: "Low-TPSA Score",
             valueText: `${Math.round(primaryBarPct)}%`,
+            colorNote: "Amber · warmth, aroma & volatility cue",
             tooltip:
-              `Low-TPSA score from TPSA = ${molecule.tpsa.toFixed(1)} Å². A fuller bar indicates lower polar surface area; low TPSA is not a direct measurement of volatility.`,
+              `Low-TPSA score from TPSA = ${molecule.tpsa.toFixed(1)} Å². Amber evokes warmth, aroma, and volatility. A fuller bar indicates lower polar surface area; low TPSA is not a direct measurement of volatility.`,
           }
         : domain === "green_solvent"
           ? {
               label: "Low-LogP Score",
               valueText: `${Math.round(primaryBarPct)}%`,
+              colorNote: "Teal · environmental & sustainability cue",
               tooltip:
-                `Low-LogP score from LogP = ${molecule.logp.toFixed(2)}. A fuller bar indicates lower lipophilicity (greater polarity), which does not independently establish solvent quality.`,
+                `Low-LogP score from LogP = ${molecule.logp.toFixed(2)}. Teal reflects environmental and sustainability association. A fuller bar indicates lower lipophilicity (greater polarity), which does not independently establish solvent quality.`,
             }
           : {
               label: "QED Index",
               valueText: `${Math.round(primaryBarPct)}%`,
+              colorNote: "Electric violet · computational drug-likeness",
               tooltip:
-                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). A fuller bar reflects stronger drug-like physicochemical balance (computational proxy, not clinical efficacy).`,
+                `Quantitative Estimate of Drug-likeness: QED × 100 (QED = ${molecule.qed.toFixed(3)}). Electric violet denotes scientific, computational drug-likeness scoring. A fuller bar reflects stronger physicochemical balance—not clinical efficacy.`,
             };
 
   // Additional descriptors revealed on demand
@@ -326,6 +330,7 @@ export default function MoleculeCard({
           >
             <div className={`h-full transition-all duration-300 ${accent.bar}`} style={{ width: `${primaryBarPct}%` }} />
           </div>
+          <p className="text-[10px] leading-snug text-[#94A3B8]/80">{primaryBarMeta.colorNote}</p>
         </div>
 
         {/* Unified Safety Strip (Toxicity + Structural Alerts + Flags) */}
