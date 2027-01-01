@@ -4,33 +4,143 @@ import type { MoleculeEntry } from "@/lib/molecules";
 
 export type DomainMode = "drug" | "green_solvent" | "organic_dye" | "fragrance";
 
-export const DOMAIN_MODELS: Record<
-  DomainMode,
-  { stem: string; label: string; badge: string; samplePrompt: string }
-> = {
+export interface DomainPreset {
+  label: string;
+  prompt: string;
+}
+
+export interface DomainConfig {
+  stem: string;
+  label: string;
+  shortLabel: string;
+  badge: string;
+  description: string;
+  samplePrompt: string;
+  accentHex: string;
+  activeClass: string;
+  badgeClass: string;
+  dotClass: string;
+  targetMetrics: string[];
+  paramsSummary: string;
+  presets: DomainPreset[];
+}
+
+export const DOMAIN_MODELS: Record<DomainMode, DomainConfig> = {
   drug: {
     stem: "model_c",
     label: "Drug-Like (Model C)",
+    shortLabel: "Drug-Like",
     badge: "QED + Diversity RL",
+    description: "Oral small-molecule leads balanced for drug-likeness, scaffold novelty, and low toxicity risk.",
     samplePrompt: "Design a pyridine sulfonamide lead with high QED, safe no alerts, easy to synthesize",
+    accentHex: "#10B981",
+    activeClass: "border-[#10B981]/50 bg-[#10B981]/10 text-[#F1F5F9]",
+    badgeClass: "bg-[#10B981]/15 text-[#10B981] ring-[#10B981]/30",
+    dotClass: "bg-[#10B981]",
+    targetMetrics: ["QED Score", "SA Score", "MW / LogP", "ClinTox & Alerts"],
+    paramsSummary: "model_c · Batch 24 · T=0.95 · maxLen 56 · RDKit.js",
+    presets: [
+      {
+        label: "Oral CNS Lead",
+        prompt: "Design a small oral CNS drug-like molecule, MW under 350, LogP between 1 and 3, safe no alerts",
+      },
+      {
+        label: "Pyridine Sulfonamide",
+        prompt: "Design a pyridine sulfonamide lead with high QED, safe no alerts, easy to synthesize",
+      },
+      {
+        label: "Fluoro-Morpholine",
+        prompt: "Design a soluble fluorinated morpholine amide for CNS with low SA score",
+      },
+      {
+        label: "Aspirin Core",
+        prompt: "Design a small oral soluble molecule inspired by aspirin with zero PAINS alerts",
+      },
+    ],
   },
   green_solvent: {
     stem: "model_solvent",
     label: "Green Solvent",
+    shortLabel: "Green Solvent",
     badge: "Low MW · Low LogP · Halogen-Free",
+    description: "Polar, low-molecular-weight, halogen-free candidates favoring aqueous solubility and safer profiles.",
     samplePrompt: "Design a small halogen-free water-soluble green solvent with low LogP",
+    accentHex: "#22D3EE",
+    activeClass: "border-[#22D3EE]/50 bg-[#22D3EE]/10 text-[#F1F5F9]",
+    badgeClass: "bg-[#22D3EE]/15 text-[#22D3EE] ring-[#22D3EE]/30",
+    dotClass: "bg-[#22D3EE]",
+    targetMetrics: ["Solubility (logS)", "LogP", "MW", "Halogen-Free Screen"],
+    paramsSummary: "model_solvent · Batch 24 · T=0.95 · maxLen 56 · RDKit.js",
+    presets: [
+      {
+        label: "Aqueous Polar",
+        prompt: "Design a small halogen-free water-soluble green solvent with low LogP",
+      },
+      {
+        label: "Hydroxyl Solvent",
+        prompt: "Design a small alcohol or ether green solvent, MW under 220, soluble",
+      },
+      {
+        label: "Low-Lipophilicity",
+        prompt: "Design a polar solvent with LogP under 1.2 and zero safety flags",
+      },
+    ],
   },
   organic_dye: {
     stem: "model_dye",
     label: "Organic Dye / Material",
+    shortLabel: "Organic Dye",
     badge: "Planar · Conjugated · Aromatic",
+    description: "Extended aromatic, planar (sp²-rich) scaffolds suited for conjugated organic materials and dyes.",
     samplePrompt: "Design a planar conjugated aromatic molecule with pyridine or thiophene",
+    accentHex: "#A78BFA",
+    activeClass: "border-[#A78BFA]/50 bg-[#A78BFA]/10 text-[#F1F5F9]",
+    badgeClass: "bg-[#A78BFA]/15 text-[#A78BFA] ring-[#A78BFA]/30",
+    dotClass: "bg-[#A78BFA]",
+    targetMetrics: ["Aromatic Rings", "Planarity (sp²)", "MW / LogP", "SA Score"],
+    paramsSummary: "model_dye · Batch 24 · T=0.95 · maxLen 56 · RDKit.js",
+    presets: [
+      {
+        label: "Conjugated Heterocycle",
+        prompt: "Design a planar conjugated aromatic molecule with pyridine or thiophene",
+      },
+      {
+        label: "Thiophene Chromophore",
+        prompt: "Design a planar thiophene aromatic scaffold with easy synthesis",
+      },
+      {
+        label: "Pyridine Material",
+        prompt: "Design a high-planarity pyridine aromatic molecule, MW under 350",
+      },
+    ],
   },
   fragrance: {
     stem: "model_fragrance",
     label: "Fragrance / Volatile",
+    shortLabel: "Fragrance",
     badge: "Low MW · Low TPSA · Aroma Motif",
+    description: "Compact, low-polarity esters, ethers, and ketones tuned for volatility and clean safety flags.",
     samplePrompt: "Design a small volatile fragrance ester or ketone with low TPSA",
+    accentHex: "#F59E0B",
+    activeClass: "border-[#F59E0B]/50 bg-[#F59E0B]/10 text-[#F1F5F9]",
+    badgeClass: "bg-[#F59E0B]/15 text-[#F59E0B] ring-[#F59E0B]/30",
+    dotClass: "bg-[#F59E0B]",
+    targetMetrics: ["TPSA (Å²)", "Mol Weight", "Est. BP (°C)", "HBD Count"],
+    paramsSummary: "model_fragrance · Batch 24 · T=0.95 · maxLen 56 · RDKit.js",
+    presets: [
+      {
+        label: "Volatile Ester",
+        prompt: "Design a small volatile fragrance ester or ketone with low TPSA",
+      },
+      {
+        label: "Aromatic Ether",
+        prompt: "Design a small ether molecule, MW under 240, safe no alerts",
+      },
+      {
+        label: "Compact Ketone",
+        prompt: "Design a low MW ketone with low polarity and low HBD count",
+      },
+    ],
   },
 };
 
