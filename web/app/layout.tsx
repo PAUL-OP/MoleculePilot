@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${manrope.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
-      <body className="min-h-screen w-full bg-[#0A0F14] font-sans text-[#F1F5F9] antialiased">
+      <body className="lab-grain min-h-screen w-full bg-[#0A0F14] font-sans text-[#F1F5F9] antialiased">
         <SmoothScrollAndMotion />
         <Navbar />
         <main className="w-full px-5 py-6 lg:px-10">{children}</main>
